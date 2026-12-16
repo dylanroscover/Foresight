@@ -1,0 +1,285 @@
+format: tdxn
+version: '2.2'
+build: 8
+generator: Embody/6.3.16
+td_build: 099.2025.33550
+network_path: /project1/visuals
+options:
+  include_dat_content: false
+  include_storage: true
+type_defaults:
+  glslTOP:
+    parameters:
+      format: rgba16float
+      resolutionh: =parent.Visuals.par.Resolutionh
+      resolutionw: =parent.Visuals.par.Resolutionw
+    size: [130, 90]
+  infoDAT:
+    flags:
+    - viewer
+    size: [130, 90]
+  textDAT:
+    parameters:
+      language: glsl
+      syncfile: true
+    size: [130, 90]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+type: baseCOMP
+custom_pars:
+  Visuals:
+  - name: Look
+    style: Menu
+    default: horizon
+    menuNames:
+    - horizon
+    - incoming
+    - strata
+    - bloom
+    menuLabels:
+    - Horizon
+    - Incoming
+    - Strata
+    - Bloom
+    help: Which example visual is drawn. Each reads only the Foresight data texture wired into this component.
+  - name: Resolution
+    style: WH
+    default: [1920, 1080]
+    min: 64.0
+    clampMin: true
+    normMin: 64.0
+    normMax: 3840.0
+    help: Size of the picture in pixels.
+parameters:
+  parentshortcut: Visuals
+flags:
+- viewer
+color: [0.3, 0.5, 0.9]
+tags:
+- tdxn
+operators:
+- name: in1
+  type: inTOP
+  parameters:
+    label: foresight data
+  position: [-800, 0]
+  size: [130, 90]
+- name: out1
+  type: outTOP
+  parameters:
+    label: =me.name
+  flags:
+  - display
+  - viewer
+  position: [2400, 0]
+  size: [130, 90]
+  inputs:
+  - null_out
+- name: bloom1
+  type: bloomTOP
+  parameters:
+    preblacklevel: 0.85
+    minbloomradius: 0.25
+    bloomfill: 0.3
+    bloomintensity: 0.6
+  position: [1600, 0]
+  size: [130, 90]
+  inputs:
+  - switch_look
+- name: null_out
+  type: nullTOP
+  position: [2200, 0]
+  size: [130, 90]
+  inputs:
+  - glsl_finish
+- name: glsl_bloom
+  type: glslTOP
+  parameters:
+    pixeldat: glsl_bloom_pixel
+    computedat: glsl_bloom_compute
+    outputresolution: custom
+  position: [600, -1200]
+  inputs:
+  - in1
+  - feedback_bloom
+- name: viz_common
+  type: textDAT
+  parameters:
+    file: embody/project1/visuals/viz_common.glsl
+  position: [-800, -400]
+- name: glsl_finish
+  type: glslTOP
+  parameters:
+    pixeldat: glsl_finish_pixel
+    computedat: glsl_finish_compute
+  sequences:
+    vec:
+    - name: uFrame
+      valuex: =absTime.frame % 4096
+  position: [1800, 0]
+  inputs:
+  - bloom1
+- name: glsl_strata
+  type: glslTOP
+  parameters:
+    pixeldat: glsl_strata_pixel
+    computedat: glsl_strata_compute
+    outputresolution: custom
+  position: [600, -800]
+  inputs:
+  - in1
+- name: switch_look
+  type: switchTOP
+  parameters:
+    index: =parent.Visuals.par.Look.menuIndex
+  position: [1400, 0]
+  size: [130, 90]
+  inputs:
+  - glsl_horizon
+  - glsl_incoming
+  - glsl_strata
+  - glsl_bloom
+- name: glsl_horizon
+  type: glslTOP
+  parameters:
+    pixeldat: glsl_horizon_pixel
+    computedat: glsl_horizon_compute
+    outputresolution: custom
+  position: [600, 0]
+  inputs:
+  - in1
+- name: glsl_incoming
+  type: glslTOP
+  parameters:
+    pixeldat: glsl_incoming_pixel
+    computedat: glsl_incoming_compute
+    outputresolution: custom
+  position: [600, -400]
+  inputs:
+  - in1
+- name: constant_black
+  type: constantTOP
+  parameters:
+    colorr: 0
+    colorg: 0
+    colorb: 0
+    outputresolution: custom
+    resolutionw: =parent.Visuals.par.Resolutionw
+    resolutionh: =parent.Visuals.par.Resolutionh
+    format: rgba16float
+  position: [0, -1200]
+  size: [130, 90]
+- name: feedback_bloom
+  type: feedbackTOP
+  parameters:
+    top: glsl_bloom
+  position: [200, -1200]
+  size: [130, 90]
+  inputs:
+  - constant_black
+- name: glsl_bloom_info
+  type: infoDAT
+  parameters:
+    op: glsl_bloom
+  position: [675, -1320]
+  dock: glsl_bloom
+  dat_read_only: true
+- name: glsl_bloom_pixel
+  type: textDAT
+  parameters:
+    file: embody/project1/visuals/glsl_bloom_pixel.glsl
+    extension: frag
+  flags:
+  - viewer
+  position: [525, -1320]
+  dock: glsl_bloom
+- name: glsl_finish_info
+  type: infoDAT
+  parameters:
+    op: glsl_finish
+  position: [1875, -120]
+  dock: glsl_finish
+  dat_read_only: true
+- name: glsl_strata_info
+  type: infoDAT
+  parameters:
+    op: glsl_strata
+  position: [675, -920]
+  dock: glsl_strata
+  dat_read_only: true
+- name: glsl_finish_pixel
+  type: textDAT
+  parameters:
+    file: embody/project1/visuals/glsl_finish_pixel.glsl
+    extension: frag
+  flags:
+  - viewer
+  position: [1725, -120]
+  dock: glsl_finish
+- name: glsl_horizon_info
+  type: infoDAT
+  parameters:
+    op: glsl_horizon
+  position: [675, -120]
+  dock: glsl_horizon
+  dat_read_only: true
+- name: glsl_strata_pixel
+  type: textDAT
+  parameters:
+    file: embody/project1/visuals/glsl_strata_pixel.glsl
+    extension: frag
+  flags:
+  - viewer
+  position: [525, -920]
+  dock: glsl_strata
+- name: glsl_horizon_pixel
+  type: textDAT
+  parameters:
+    file: embody/project1/visuals/glsl_horizon_pixel.glsl
+    extension: frag
+  flags:
+  - viewer
+  position: [525, -120]
+  dock: glsl_horizon
+- name: glsl_incoming_info
+  type: infoDAT
+  parameters:
+    op: glsl_incoming
+  position: [675, -520]
+  dock: glsl_incoming
+  dat_read_only: true
+- name: glsl_incoming_pixel
+  type: textDAT
+  parameters:
+    file: embody/project1/visuals/glsl_incoming_pixel.glsl
+    extension: frag
+  flags:
+  - viewer
+  position: [525, -520]
+  dock: glsl_incoming
+annotations:
+- name: annotate1
+  mode: annotate
+  title: Foresight data in
+  text: in1 is the data texture from the component (wire its out_data here). viz_common holds the helpers every look includes after foresight_glsl.
+  position: [-870, -470]
+  size: [270, 730]
+  color: [0.45, 0.45, 0.45]
+  colorFromNode: true
+- name: annotate2
+  mode: annotate
+  title: 'Looks: one shader each'
+  text: Each look reads only the data texture. Bloom also reads its own last frame through feedback_bloom. Look picks which one is drawn.
+  position: [-70, -1390]
+  size: [945, 1650]
+  color: [0.45, 0.45, 0.45]
+  colorFromNode: true
+- name: annotate3
+  mode: annotate
+  title: Finish, shared
+  text: A bloom, then a filmic curve, vignette and grain. The looks write linear light as bright as they like.
+  position: [1330, -190]
+  size: [1270, 450]
+  color: [0.45, 0.45, 0.45]
+  colorFromNode: true

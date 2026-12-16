@@ -1,0 +1,12 @@
+{
+  "envoy": {
+    "enabled": true
+  },
+  "convoy": {
+    "id": "cv_373a3f415ef5c8bb",
+    "binding_state": "established",
+    "consent_scope": "trusted LAN Convoy mesh",
+    "granted_at": "2026-12-15T19:01:20Z",
+    "bound_at": "2026-12-15T19:01:22Z"
+  }
+}

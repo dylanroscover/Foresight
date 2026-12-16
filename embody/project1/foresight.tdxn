@@ -1,0 +1,836 @@
+format: tdxn
+version: '2.2'
+build: 8
+generator: Embody/6.3.16
+td_build: 099.2025.33550
+network_path: /project1/foresight
+options:
+  include_dat_content: false
+  include_storage: true
+type_defaults:
+  infoDAT:
+    size: [130, 90]
+  nullCHOP:
+    parameters:
+      autoexportroot: =parent()
+    size: [130, 90]
+  outCHOP:
+    parameters:
+      autoexportroot: =parent()
+      label: =me.name
+    size: [130, 90]
+  outTOP:
+    parameters:
+      label: =me.name
+    size: [130, 90]
+  tableDAT:
+    size: [130, 90]
+  textDAT:
+    parameters:
+      syncfile: true
+    size: [130, 90]
+    color: [0.9, 0.3, 0.4]
+  textTOP:
+    parameters:
+      font: Bahnschrift
+      fontsizexunit: pixels
+      outputresolution: custom
+      resolutionh: 720
+      resolutionw: 1280
+    size: [130, 90]
+type: containerCOMP
+custom_pars:
+  Input:
+  - name: Openpanel
+    style: Pulse
+    label: Open Panel
+    help: Open the panel in a window of its own at 1280 x 720 real pixels, whatever scaling the display has. A viewer on a scaled display stretches it.
+  - name: Source
+    style: Menu
+    default: file
+    menuNames:
+    - file
+    - device
+    menuLabels:
+    - Audio File
+    - Live Input
+    help: 'Where the sound comes from: the audio file below, or this computer''s default audio input.'
+  - name: File
+    style: File
+    default: engine/tracks/techno-alex_beroza-art_now.mp3
+    help: The track to play when Source is Audio File. It is also sent to the default audio output. A change starts the track from its beginning and resets the listener.
+  - name: Folder
+    style: Folder
+    label: Tracks Folder
+    default: engine/tracks
+    help: A folder of tracks to choose from in the Track menu.
+  - name: Track
+    style: StrMenu
+    menuSource: tdu.TableMenu(me.op('folder_tracks'), nameCol='path', labelCol='name')
+    help: Pick a track from Tracks Folder without opening a file dialog. It sets File.
+    value: ~me.par.File
+  - name: Play
+    style: Toggle
+    default: true
+    help: Play or pause the audio file.
+    value: false
+  - name: Restart
+    style: Pulse
+    help: Start the audio file from its beginning and make the listener forget what it heard.
+  - name: Active
+    style: Toggle
+    label: Listen
+    startSection: true
+    default: true
+    help: Listen and publish. Off holds the last values and stops the cost.
+  - name: Reset
+    style: Pulse
+    label: Reset Listener
+    help: 'Make the listener forget everything it heard: tempo, bar start, patterns and loudness.'
+  - name: Plugin
+    style: File
+    startSection: true
+    default: engine/td/ForesightTOP.dll
+    help: The Foresight operator file (ForesightTOP.dll). Point this at it if the folder moves.
+  Clock:
+  - name: Bpm
+    style: Float
+    label: Tempo
+    readOnly: true
+    help: The tempo the clock holds now, in beats a minute.
+    value: =me.op('null_chans')['bpm'] or 0
+  - name: Confidence
+    style: Float
+    readOnly: true
+    help: How sure the clock is that there is a beat to follow, from 0 to 1.
+    value: =me.op('null_chans')['confidence'] or 0
+  - name: Autobar
+    style: Toggle
+    label: Find Bar and Phrase
+    startSection: true
+    default: true
+    help: 'Let the listener decide which beat starts the bar and which bar starts the phrase, and change its mind. Off: only the taps move them.'
+  - name: Tapbar
+    style: Pulse
+    label: Tap Beat One
+    help: Press on the first beat of a bar. The nearest beat becomes beat one.
+  - name: Tapphrase
+    style: Pulse
+    label: Tap Phrase Start
+    help: Press where a phrase starts, for example where the drop lands. The nearest beat becomes beat one of the first bar of an eight-bar phrase.
+  - name: Delay
+    style: Float
+    startSection: true
+    default: 100
+    max: 500.0
+    clampMin: true
+    clampMax: true
+    normMax: 500.0
+    help: Milliseconds to hold everything back so the picture lines up with the sound from your speakers. Raise it if the picture runs ahead. From about 70 on, a hit shows exactly at its own time.
+  - name: Lead
+    style: Float
+    label: Clock Lead
+    max: 200.0
+    clampMin: true
+    clampMax: true
+    normMax: 200.0
+    help: 'Milliseconds to show the clock early: beat, bar and phrase, and the time to the next of each. A beat that is due can be shown before it sounds; hits and levels cannot.'
+  Moments:
+  - name: Armtension
+    style: Float
+    label: Warn Above Tension
+    default: 0.6
+    clampMin: true
+    clampMax: true
+    help: Tension above which a coming phrase start gets a warning.
+  - name: Armbeats
+    style: Float
+    label: Warn Within Beats
+    default: 4
+    min: 1.0
+    max: 16.0
+    clampMin: true
+    clampMax: true
+    normMin: 1.0
+    normMax: 16.0
+    help: How many beats before a phrase start a warning may begin.
+  - name: Armsure
+    style: Float
+    label: Warn When Sure
+    default: 0.3
+    clampMin: true
+    clampMax: true
+    help: No warning while the clock's confidence is under this. 0 warns even on music with no beat.
+  - name: Callbacks
+    style: DAT
+    label: Callbacks DAT
+    startSection: true
+    help: 'A DAT of Python functions called on beats, bars, phrase starts, hits, warnings and big moments. callbacks_example inside this component lists them. Empty: nothing is called.'
+  - name: Minsize
+    style: Float
+    label: Smallest Hit Called
+    default: 0.3
+    clampMin: true
+    clampMax: true
+    help: Hits smaller than this do not call onEvent.
+  About:
+  - name: Version
+    style: Str
+    default: 0.9.0
+    readOnly: true
+    help: The version of this component.
+  - name: Build
+    style: Int
+    label: Build Number
+    readOnly: true
+  - name: Date
+    style: Str
+    label: Build Date
+    readOnly: true
+  - name: Touchbuild
+    style: Str
+    label: Touch Build
+    readOnly: true
+parameters:
+  w: 1280
+  h: 720
+  resizecomp: =me
+  repocomp: =me
+  top: ./out1
+  parentshortcut: Foresight
+  enableexternaltox: false
+sequences:
+  ext:
+  - object: op('./foresight_ext').module.ForesightExt(me)
+    name: Foresight
+    promote: true
+flags:
+- viewer
+color: [0.3, 0.5, 0.9]
+tags:
+- tdxn
+operators:
+- name: out1
+  type: outTOP
+  flags:
+  - display
+  position: [6800, 800]
+  inputs:
+  - glsl_panel
+- name: info1
+  type: infoCHOP
+  parameters:
+    op: foresight1
+    iscope: time bpm beat beat_phase beat_next beat_in_bar bar bar_moves hit_low hit_mid hit_high hit_low_strength hit_mid_strength hit_high_strength tension lost phrase_bar phrase_next phrase_moves warning warning_next moment confirmed cancelled surprise confidence sound silence level level_low level_lowmid level_mid level_high bright noisy edge change note note_strength bass_note pan width pan_low pan_lowmid pan_mid pan_high hit_low_pan hit_mid_pan hit_high_pan density pump events note_c note_cs note_d note_ds note_e note_f note_fs note_g note_gs note_a note_as note_b energy low_end low_end_age drop kick snare hat bass kick_next snare_next hat_next bass_next
+    autoexportroot: =parent()
+  position: [2400, 200]
+  size: [130, 90]
+- name: out_data
+  type: outTOP
+  parameters:
+    connectorder: 1
+  position: [3200, 600]
+  inputs:
+  - null_data
+- name: out_main
+  type: outCHOP
+  parameters:
+    connectorder: 5
+  position: [3200, -1000]
+  inputs:
+  - select_main
+- name: null_data
+  type: nullTOP
+  position: [2800, 600]
+  size: [130, 90]
+  inputs:
+  - foresight1
+- name: out_chans
+  type: outCHOP
+  parameters:
+    connectorder: 2
+  flags:
+  - viewer
+  position: [3200, 200]
+  inputs:
+  - null_chans
+- name: foresight1
+  type: cplusplusTOP
+  parameters:
+    plugin: =parent.Foresight.par.Plugin
+    filtertype: nearest
+    Audio: null_audio
+    Active: =parent.Foresight.par.Active
+    Autobar: =parent.Foresight.par.Autobar
+    Lead: =parent.Foresight.par.Lead
+    Delay: =parent.Foresight.par.Delay
+    Armtension: =parent.Foresight.par.Armtension
+    Armbeats: =parent.Foresight.par.Armbeats
+    Armsure: =parent.Foresight.par.Armsure
+  position: [1600, 200]
+  size: [130, 90]
+- name: glsl_panel
+  type: glslmultiTOP
+  parameters:
+    pixeldat: glsl_panel_pixel
+    computedat: glsl_panel_compute
+    outputresolution: custom
+    resolutionw: 1280
+    resolutionh: 720
+    filtertype: nearest
+    format: rgba8fixed
+  sequences:
+    color:
+    - name: uInk
+      rgbr: 0.027
+      rgbg: 0.031
+      rgbb: 0.051
+    - name: uPaper
+      rgbr: 0.953
+      rgbg: 0.941
+      rgbb: 0.902
+    - name: uOrange
+      rgbg: 0.302
+      rgbb: 0
+    - name: uCobalt
+      rgbr: 0.102
+      rgbg: 0.235
+    - name: uMagenta
+      rgbg: 0.122
+      rgbb: 0.561
+    - name: uViolet
+      rgbr: 0.478
+      rgbg: 0.169
+    - name: uCyan
+      rgbr: 0
+      rgbg: 0.816
+      rgbb: 0.941
+    - name: uYellow
+      rgbg: 0.831
+      rgbb: 0
+    vec:
+    - name: uSet
+      valuex: =parent.Foresight.par.Armtension
+  position: [6200, 800]
+  size: [130, 90]
+  inputs:
+  - select_data
+  - text_labels
+  - text_title
+  - text_track
+- name: null_audio
+  type: nullCHOP
+  position: [800, 200]
+  inputs:
+  - switch_source
+- name: null_chans
+  type: nullCHOP
+  position: [2800, 200]
+  inputs:
+  - info1
+- name: out_events
+  type: outCHOP
+  parameters:
+    connectorder: 3
+  position: [3200, -200]
+  inputs:
+  - datto_events
+- name: out_points
+  type: outPOP
+  parameters:
+    label: =me.name
+    connectorder: 4
+  position: [3200, -600]
+  size: [130, 90]
+  inputs:
+  - datto_points
+- name: text_title
+  type: textTOP
+  parameters:
+    specdat: table_title
+    bold: true
+    fontsizex: 20
+    trackingx: 3
+  position: [5600, 600]
+- name: text_track
+  type: textTOP
+  parameters:
+    text: =parent.Foresight.par.File.eval().replace(chr(92), '/').split('/')[-1].rsplit('.', 1)[0].upper()[:64] if parent.Foresight.par.Source == 'file' else 'LIVE INPUT'
+    fontsizex: 13
+    trackingx: 1
+    positionx: 236
+    positiony: 687
+    alignx: left
+    aligny: bottom
+  position: [5600, 200]
+- name: audiodevin1
+  type: audiodeviceinCHOP
+  parameters:
+    active: =parent.Foresight.par.Source == 'device'
+    autoexportroot: =parent()
+  position: [0, 200]
+  size: [130, 90]
+- name: info_events
+  type: infoDAT
+  parameters:
+    op: foresight1
+  position: [2400, -200]
+  dat_read_only: true
+- name: select_data
+  type: selectTOP
+  parameters:
+    top: null_data
+  position: [5600, 1400]
+  size: [130, 90]
+- name: select_main
+  type: selectCHOP
+  parameters:
+    chops: null_chans
+    channames: beat beat_phase beat_in_bar bar phrase_bar bpm confidence energy level tension warning moment low_end drop kick snare hat bass
+    autoexportroot: =parent()
+  position: [2800, -1000]
+  size: [130, 90]
+- name: table_title
+  type: tableDAT
+  position: [5200, 600]
+  dat_content:
+  - - x
+    - y
+    - text
+  - - '44'
+    - '685'
+    - FORESIGHT
+  dat_content_format: table
+- name: text_labels
+  type: textTOP
+  parameters:
+    specdat: table_labels
+    bold: true
+    fontsizex: 11
+    trackingx: 1
+  position: [5600, 1000]
+- name: audiodevout1
+  type: audiodeviceoutCHOP
+  parameters:
+    active: =parent.Foresight.par.Source == 'file'
+    autoexportroot: =parent()
+  position: [400, 600]
+  size: [130, 90]
+  inputs:
+  - audiofilein1
+- name: audiofilein1
+  type: audiofileinCHOP
+  parameters:
+    file: =parent.Foresight.par.File
+    play: =parent.Foresight.par.Play
+    index: =me.time.frame / root.time.rate
+    timecodeop: =tdu.Timecode()
+    autoexportroot: =parent()
+  position: [0, 600]
+  size: [130, 90]
+- name: datto_events
+  type: dattoCHOP
+  parameters:
+    dat: info_events
+    rowindexend: =me.inputTable.numRows - 1
+    rowexpr: =re.match('.*',me.inputCell.val) != None
+    colindexend: =me.inputTable.numCols - 1
+    colexpr: =re.match('.*',me.inputCell.val) != None
+    output: chanpercol
+    firstrow: names
+    firstcolumn: values
+    autoexportroot: =parent()
+  position: [2800, -200]
+  size: [130, 90]
+- name: datto_points
+  type: dattoPOP
+  parameters:
+    pointsdat: info_events
+    cnvrtallpointcols: true
+  sequences:
+    attr:
+    - columns: pan lane age
+  position: [2800, -600]
+  size: [130, 90]
+- name: table_labels
+  type: tableDAT
+  position: [5200, 1000]
+  dat_content:
+  - - x
+    - y
+    - text
+  - - '1056'
+    - '688'
+    - T+
+  - - '1140'
+    - '688'
+    - S
+  - - '1170'
+    - '688'
+    - LOST
+  - - '24'
+    - '646'
+    - TEMPO
+  - - '244'
+    - '563'
+    - BPM
+  - - '24'
+    - '536'
+    - CONFIDENCE
+  - - '24'
+    - '496'
+    - BAR
+  - - '136'
+    - '496'
+    - BEAT
+  - - '24'
+    - '428'
+    - PHRASE
+  - - '24'
+    - '376'
+    - BAR MOVED
+  - - '160'
+    - '376'
+    - PHRASE MOVED
+  - - '36'
+    - '296'
+    - BIG MOMENT IN
+  - - '270'
+    - '287'
+    - S
+  - - '984'
+    - '648'
+    - LEVEL
+  - - '984'
+    - '521'
+    - ALL
+  - - '1042'
+    - '521'
+    - LOW
+  - - '1100'
+    - '521'
+    - L-MID
+  - - '1158'
+    - '521'
+    - MID
+  - - '1216'
+    - '521'
+    - HIGH
+  - - '984'
+    - '500'
+    - SPACE
+  - - '984'
+    - '470'
+    - PAN
+  - - '984'
+    - '445'
+    - WIDE
+  - - '1028'
+    - '500'
+    - L
+  - - '1247'
+    - '500'
+    - R
+  - - '984'
+    - '422'
+    - NOTES
+  - - '352'
+    - '618'
+    - NO BEAT
+  - - '344'
+    - '340'
+    - BEATS TO PHRASE
+  - - '886'
+    - '626'
+    - TENSION
+  - - '24'
+    - '108'
+    - SPEC
+  - - '24'
+    - '64'
+    - TENSION
+  - - '24'
+    - '46'
+    - HAT
+  - - '24'
+    - '36'
+    - SNARE
+  - - '24'
+    - '26'
+    - KICK
+  - - '990'
+    - '148'
+    - NOW
+  - - '88'
+    - '5'
+    - HEARD
+  - - '1010'
+    - '5'
+    - EXPECTED
+  - - '989'
+    - '367'
+    - C
+  - - '1009'
+    - '367'
+    - C#
+  - - '1035'
+    - '367'
+    - D
+  - - '1055'
+    - '367'
+    - D#
+  - - '1081'
+    - '367'
+    - E
+  - - '1104'
+    - '367'
+    - F
+  - - '1124'
+    - '367'
+    - F#
+  - - '1150'
+    - '367'
+    - G
+  - - '1170'
+    - '367'
+    - G#
+  - - '1196'
+    - '367'
+    - A
+  - - '1216'
+    - '367'
+    - A#
+  - - '1242'
+    - '367'
+    - B
+  - - '984'
+    - '346'
+    - BRIGHT
+  - - '984'
+    - '334'
+    - NOISY
+  - - '984'
+    - '322'
+    - EDGE
+  - - '984'
+    - '310'
+    - CHANGE
+  - - '984'
+    - '298'
+    - DENSITY
+  - - '984'
+    - '286'
+    - PUMP
+  - - '32'
+    - '148'
+    - '40'
+  - - '184'
+    - '148'
+    - '80'
+  - - '336'
+    - '148'
+    - '160'
+  - - '488'
+    - '148'
+    - '320'
+  - - '640'
+    - '148'
+    - '640'
+  - - '792'
+    - '148'
+    - 1.3K
+  - - '944'
+    - '148'
+    - 2.6K
+  - - '1096'
+    - '148'
+    - 5.1K
+  - - '32'
+    - '251'
+    - BEAT
+  - - '127'
+    - '251'
+    - BAR
+  - - '222'
+    - '251'
+    - PHRASE
+  - - '697'
+    - '251'
+    - LOW END
+  - - '792'
+    - '251'
+    - DROP
+  - - '887'
+    - '251'
+    - WARNING
+  - - '982'
+    - '251'
+    - MOMENT
+  - - '1077'
+    - '251'
+    - LANDED
+  - - '1172'
+    - '251'
+    - MISSED
+  - - '24'
+    - '16'
+    - BASS
+  - - '317'
+    - '251'
+    - KICK
+  - - '412'
+    - '251'
+    - SNARE
+  - - '507'
+    - '251'
+    - HAT
+  - - '602'
+    - '251'
+    - BASS
+  dat_content_format: table
+- name: window_panel
+  type: windowCOMP
+  parameters:
+    winop: out1
+    title: Foresight
+    justifyoffsetto: primarydisplay
+    justifyh: center
+    justifyv: center
+    dpiscaling: native
+  position: [6800, 400]
+  size: [160, 130]
+- name: folder_tracks
+  type: folderDAT
+  parameters:
+    rootfolder: =parent.Foresight.par.Folder
+    type: files
+    allextensions: false
+    audioextensions: true
+    callbacks: ''
+  position: [800, 600]
+  size: [130, 90]
+  dat_read_only: true
+- name: foresight_ext
+  type: textDAT
+  parameters:
+    file: embody/project1/foresight/foresight_ext.py
+    language: python
+  position: [4000, 200]
+  tags:
+  - py
+- name: switch_source
+  type: switchCHOP
+  parameters:
+    index: =parent.Foresight.par.Source.menuIndex
+    autoexportroot: =parent()
+  position: [400, 200]
+  size: [130, 90]
+  inputs:
+  - audiofilein1
+  - audiodevin1
+- name: foresight_glsl
+  type: textDAT
+  parameters:
+    file: embody/project1/foresight/foresight_glsl.glsl
+    language: glsl
+  position: [2800, 1000]
+  tags:
+  - glsl
+- name: parexec_pulses
+  type: parameterexecuteDAT
+  parameters:
+    fromop: =parent()
+    op: ..
+    pars: Tapbar Tapphrase Reset Restart File Source Openpanel
+    builtin: false
+    file: embody/project1/foresight/parexec_pulses.py
+    syncfile: true
+  position: [1600, -200]
+  size: [130, 90]
+  color: [0.9, 0.3, 0.4]
+  tags:
+  - py
+- name: glsl_panel_info
+  type: infoDAT
+  parameters:
+    op: glsl_panel
+  flags:
+  - viewer
+  position: [6125, 680]
+  dock: glsl_panel
+  dat_read_only: true
+- name: glsl_panel_pixel
+  type: textDAT
+  parameters:
+    file: embody/project1/foresight/glsl_panel_pixel.glsl
+    language: glsl
+    extension: frag
+  flags:
+  - viewer
+  position: [6275, 680]
+  tags:
+  - glsl
+  dock: glsl_panel
+- name: callbacks_example
+  type: textDAT
+  parameters:
+    file: embody/project1/foresight/callbacks_example.py
+    language: python
+  position: [4400, 200]
+  tags:
+  - py
+- name: chopexec_callbacks
+  type: chopexecuteDAT
+  parameters:
+    active: =parent.Foresight.par.Callbacks.eval() is not None
+    fromop: =parent()
+    chop: null_chans
+    channel: beat moment confirmed cancelled warning events drop kick snare hat bass
+    file: embody/project1/foresight/chopexec_callbacks.py
+    syncfile: true
+  position: [4000, -200]
+  size: [130, 90]
+  color: [0.9, 0.3, 0.4]
+  tags:
+  - py
+annotations:
+- name: annotate1
+  mode: annotate
+  title: Audio in
+  text: The song from a file, or this computer's audio input. null_audio is what the listener hears. folder_tracks lists the tracks for the Track menu.
+  position: [-70, 130]
+  size: [1070, 730]
+  color: [0.45, 0.45, 0.45]
+  colorFromNode: true
+- name: annotate2
+  mode: annotate
+  title: Listener
+  text: 'The Foresight operator: it hears null_audio and publishes everything else here. parexec_pulses passes the component''s buttons on to it.'
+  position: [1530, -270]
+  size: [270, 730]
+  color: [0.45, 0.45, 0.45]
+  colorFromNode: true
+- name: annotate3
+  mode: annotate
+  title: Outputs
+  text: 'Top to bottom: the shader include that reads the data texture by name; the data texture; the channels; the events, one sample each; the events as points; the short main output, eighteen of the channels.'
+  position: [2330, -1070]
+  size: [1070, 2330]
+  color: [0.45, 0.45, 0.45]
+  colorFromNode: true
+- name: annotate4
+  mode: annotate
+  title: Python
+  text: foresight_ext gives the component its values and Events() in Python. chopexec_callbacks calls the functions of the Callbacks DAT; callbacks_example lists them.
+  position: [3930, -270]
+  size: [670, 730]
+  color: [0.45, 0.45, 0.45]
+  colorFromNode: true
+- name: annotate5
+  mode: annotate
+  title: Panel
+  text: One shader draws the panel from the data texture, through the include. The three text layers carry the words and cook once. out1 is the panel; window_panel opens it in real pixels (Open Panel).
+  position: [5130, 130]
+  size: [1900, 1530]
+  color: [0.45, 0.45, 0.45]
+  colorFromNode: true

@@ -1,0 +1,218 @@
+# Foresight engine
+
+Foresight listens to live audio in TouchDesigner and publishes what it hears for visuals to follow: the beat,
+bar and phrase, every hit with its size, tension, a warning before a big moment, whether the low end is in
+and the drop when it comes back, and what the sound is (levels, spectrum, colour, notes, stereo place). A first
+trial names each hit as a kick, a snare, a hat or a bass note; it is not reliable yet (see Instruments). It is
+one C++ operator inside one component.
+
+Not released. Every channel, parameter and function name is a placeholder. What each value
+means, the rules behind it, the pass marks and the test results are in `notes.md`.
+
+## Try it
+
+1. Open `Foresight.toe` from the repo's root in TouchDesigner 2025.33550 or later. The component is
+   `/project1/foresight`; turn on `Play` and the song `tracks\techno-alex_beroza-art_now.mp3` plays on the default audio output.
+   Or drag `td\foresight_test.tox` into a project of your own and point its `Plugin`, `File` and
+   `Tracks Folder` at the files here: they are paths from the project's folder (`engine/td/ForesightTOP.dll`
+   and so on).
+2. Press `Open Panel` on the component. The panel is 1280 x 720 and drawn pixel for pixel; that button opens
+   it in a window of its own at exactly that size. The component's ordinary viewer stretches it on a display
+   with scaling.
+   - **Stage, centre.** The disc jumps on every beat, further on beat one. The dial fills over the eight bars
+     of the phrase. The field's colour is the tension: cobalt, through magenta, to orange. A warning draws a
+     black ring that closes onto the disc and lands on it when the big moment is due. A big moment cuts the
+     field to white, then to orange if a warning said it would come, and a ring leaves the disc.
+     `NO BEAT` shows while the clock is not sure there is a beat to follow.
+   - **Clock, left.** Tempo, confidence, bar, beat in the bar, bar in the phrase, how often the listener
+     changed its mind about the bar and phrase start, and the seconds to a warned moment.
+   - **Sound, right.** Level (all, then four bands), stereo place per band and width, the twelve note classes
+     (strongest in orange, bass note underlined), and six small scales: bright, noisy, edge, change, density, pump.
+   - **Lamps.** On or off: beat, bar, phrase, then kick, snare, hat and bass (each lit for a fifth of a second
+     after a hit was named so), low end (lit while the kick and bass are in), drop, warning, big moment, landed,
+     missed.
+   - **Spectrum.** 64 bands, eight to the octave from 40 Hz, coloured by level band.
+   - **Score, bottom.** The last eight seconds scroll left: the spectrum over time, tension, then four rows
+     of hits by what they were named: hat, snare, kick, bass (the hard ones bright; a name shows 70 ms or so
+     after its hit, and the names are a trial: see Instruments), a magenta
+     line under them for as long as the low end was in, beat and bar lines, phrase starts in orange. Marks
+     over the tension: white a big moment, orange one that was warned, violet a warning that came to nothing,
+     magenta a drop. Right of the white line is what the
+     listener expects next: the coming beats, the next phrase start, the moment a warning points at, and in the
+     four hit rows the hits it expects over the next bar (dim blocks, brighter the more of the last four bars had
+     a hit on that sixteenth).
+3. Pick another track from the `Track` menu. It lists `Tracks Folder`, which starts out as the thirteen test
+   tracks in `tracks\` (credits in its README). `File` takes any other file. Either way the track starts
+   from its beginning and the listener starts fresh. `Source` set to `Live Input` listens to this computer's
+   default audio input instead.
+4. `Tap Beat One` on the first beat of a bar if the count is off. `Tap Phrase Start` where a phrase starts,
+   for example where a drop lands: it sets beat one and the phrase together, and warnings need it to be right.
+5. `Delay` holds everything back so the picture lines up with the sound from your speakers. `Clock Lead`
+   shows the clock early.
+
+The component is externalized by Embody. `..\embody\project1\foresight.tdxn` is its network as text, and its
+shader and Python DATs are files beside it in `..\embody\project1\foresight\`: edit them there or in
+TouchDesigner, they stay in step. Saving the project rewrites the TDXN.
+
+## Use it
+
+The component has six outputs, in this order. The panel, the events and the points cook only while something
+reads them. The channels also cook whenever the read-only `Tempo` and `Confidence` parameters are read, which
+costs about 0.25 ms a frame.
+
+| Output | What it is | Use it for |
+|---|---|---|
+| `out1` | The panel | Looking |
+| `out_data` | One 512 x 140 texture of floats: every value, the spectrum, the last beats, events and key moments, and the last 11.9 seconds of everything | Shaders and materials, through the include below |
+| `out_chans` | 76 channels, one sample each | Driving any parameter by reference or export |
+| `out_events` | The last 128 events, one sample each, newest first: `number age lane strength size novelty step pan length open kick snare hat bass` | Instancing, scripts |
+| `out_points` | The same events as points, each column an attribute, placed at (pan, lane, age) | POPs |
+| `out_main` | Eighteen of the channels: `beat beat_phase beat_in_bar bar phrase_bar bpm confidence energy level tension warning moment low_end drop kick snare hat bass` | Starting out |
+
+**Moments.** These do not use the bar or the phrase, only what is heard.
+- `low_end` is 1 while the low end (kick, bass) is in and 0 while it is out; `low_end_age` is the seconds since
+  that changed. Out is only known four seconds after the fact, and the age counts from the fact.
+- `drop` is one frame long, when the low end comes back after four seconds or more without it. Its value is
+  how long it was out, 0 to 1 over sixteen seconds. A break shorter than four seconds is not a drop, and on
+  music with no kick or bass line a low note after a pause reads as one (the solo piano test piece gets ten).
+- `energy` is how loud the music is, 0 to 1 against its usual loudest, eased over about a second.
+
+**Instruments (a trial, version 0.8.0).** A small trained model names each hit the listener finds: `kick`,
+`snare`, `hat` and `bass` pulse for one frame, as hard as the hit was, when a hit is named so (one sound can
+be several of them). Each event carries the four answers, 0 to 1. A name comes about 70 ms after its hit, so
+with `Delay` at 70 ms or more it shows on time, and with less it shows late. A sound the listener does not
+find as a hit is not named.
+- What it does today: on dance music the kick is mostly right (Art Now: 85 % of the calls are kicks and 89 % of
+  the kicks are called; over three training runs 76 to 85 % and 86 to 93 %, and this is the best of them; the
+  hardstyle test track 89 % and 81 %), and it no longer takes a lone bass note for a kick on the made-up test
+  songs.
+- What it gets wrong: no instrument meets its pass marks reliably (in this build only the bass does). On Art
+  Now the snare fires on most drum sounds (1.6 a beat on the drums alone) and the bass fires on kicks. Acoustic
+  drums are weak: on the jazz test track 61 % of the kick calls are right, most of the wrong ones on snares, and
+  of acoustic kicks in held-back test mixes it calls half.
+- Why, the marks and every number: `notes.md`. The model has only heard mixes made by a generator and real
+  drumming recorded alone, never a real produced track with its parts known.
+
+**Expected hits (version 0.9.0).** A hit of an instrument is expected on a sixteenth when two of the last four
+bars had one named so there. `kick_next`, `snare_next`, `hat_next` and `bass_next` are the seconds until the
+next expected one, -1 when none is expected within the next sixteen sixteenths; the texture carries all sixteen
+with how sure each is (0.5, 0.75 or 1: the share of those four bars). On Art Now, of the kicks expected 70 %
+came and of the kicks that came 83 % were expected; over eight test tracks the same rule gives 67 % and 76 %,
+and on music played by hand about half. It repeats what the names showed, their mistakes included, and it is
+wrong wherever the music changes.
+
+**In a shader.** Wire `out_data` into a GLSL TOP, say which input it is, and include `foresight_glsl` (a DAT
+inside the component; its file is `..\embody\project1\foresight\foresight_glsl.glsl`):
+
+```glsl
+#define FS_TEX sTD2DInputs[1]
+#include <foresight/foresight_glsl>      // the path from your shader's DAT to the include, or its full path
+
+float b  = fs_beat();               // 0 to 1 through the current beat
+float t  = fs(FS_TENSION);          // any channel by its constant
+float lo = fs(FS_LEVEL_LOW);        // 0 to 1, where 1 is as loud as this music has been getting
+float s  = fs_spectrum(vUV.s);      // the spectrum, low to high
+FsEvent e = fs_event(0);            // the newest hit: e.age, e.lane, e.size, e.pan, e.length, e.kick ...
+float was = fs_history(FS_H_LEVEL, 2.0);     // the level two seconds ago
+float k = fs_expect(0, 2);          // how sure a kick is on the third sixteenth from now (0 kick, 1 snare, 2 hat, 3 bass)
+float in = fs_expect_in(2);         // and the seconds until that sixteenth
+```
+
+The panel is drawn this way (`..\embody\project1\foresight\glsl_panel_pixel.glsl`). The texture wants no filtering: the include reads it with `texelFetch`.
+
+**In Python.** Python decides; per-frame motion belongs in the channels and the texture.
+
+```python
+fs = op('foresight')
+fs.Bpm, fs.Tension, fs.Confidence, fs.Warning
+fs.ToNext('phrase')                  # beats until the next phrase start; also 'beat' and 'bar', and 'kick', 'snare', 'hat', 'bass' for the next expected one'
+fs.Value('level_low')                # any channel by name
+for e in fs.Events(since=last):      # every event after number 'last', oldest first
+    last = e['number']
+```
+
+Set `Callbacks DAT` to a DAT with any of `onBeat`, `onBar`, `onPhrase`, `onEvent`, `onWarning`,
+`onConfirmed`, `onCancelled`, `onMoment`, `onDrop`, `onKick`, `onSnare`, `onHat`, `onBass`; `callbacks_example`
+inside the component lists them with what each is given.
+
+**Time.** Everything is published as of display time: `Delay` behind what was heard, with the clock
+`Clock Lead` ahead of that. With a delay of about 70 ms or more a hit shows exactly at its own time plus the
+delay, because the wait hides the time it took to find it.
+
+## Example visuals
+
+`/project1/visuals` in `Foresight.toe` holds four looks, each one fragment shader that reads only `out_data`
+(wired to its input) through `foresight_glsl` and a few shared helpers (`viz_common`): `Horizon`, `Incoming`,
+`Strata` and `Bloom`. Its `Look` parameter picks one and `Resolution` sets the size; a bloom, a filmic curve,
+a vignette and grain follow, shared by all four. They are examples of what only this data allows: a wind-up
+that starts on a warning and ends on the moment it points at, gates that reach "now" on the beat they stand
+for, a landscape drawn from the texture's own memory. The shaders are files in `..\embody\project1\visuals\`.
+At 1920 x 1080 on an RTX 2080 Ti a look costs 0.6 to 1.8 ms of GPU time a frame and the shared bloom 0.9 to
+1.7 ms.
+
+## What is here
+
+| File | What it is |
+|---|---|
+| `foresight_core.h` | The listener: beat, bar, phrase, hits, tension, warnings. Plain C++, no TouchDesigner code |
+| `foresight_extras.h` | What the sound is: levels, spectrum, colour, notes, place, pump, and the history of all of it |
+| `foresight_inst.h` | Naming hits by instrument: the 40 bands the namer reads and its forward pass. Plain C++, no library |
+| `fs_namer.inc` | The namer's weights, written by `inst_export.py` in the lab folder. Trained on mixes made by a generator and on drum recordings from the Expanded Groove MIDI Dataset (Callender, Hawthorne and Engel, Google; CC BY 4.0; https://zenodo.org/record/4300943) |
+| `foresight_publish.h` | What gets shown: the channels and the texture, as of display time |
+| `fs_channels.inc` | The list of channels, in order. Add at the end only |
+| `ForesightTOP.cpp` | The TouchDesigner operator around those |
+| `fs_cli.cpp` | A command-line program that feeds a raw audio file through them, for the tests |
+| `make_glsl.py` | Writes the constants in the shader include from the C++ sources |
+| `td_api\` | Derivative's plugin headers, under their Shared Use License |
+| `td\` | The built operator and the component as a file for other projects (`foresight_test.tox`) |
+| `..\embody\project1\visuals.tdxn`, `visuals\` | The example visuals: their network as text, a shader per look (`glsl_<look>_pixel.glsl`), the shared helpers (`viz_common.glsl`) and the finish (`glsl_finish_pixel.glsl`) |
+| `..\embody\project1\` | The component as Embody keeps it: `foresight.tdxn`, and in `foresight\` the shader include (`foresight_glsl.glsl`), the panel (`glsl_panel_pixel.glsl`), the Python (`foresight_ext.py`, `callbacks_example.py`), the button handler (`parexec_pulses.py`) and the callbacks' caller (`chopexec_callbacks.py`) |
+| `tracks\` | Thirteen test tracks of different genres, CC BY, CC0 or public domain, with their credits. The component starts on "Art Now" |
+| `build\` | Build output, and the versions kept from before each larger change |
+
+## Build
+
+Needs Visual Studio 2022 Build Tools at `C:\BuildTools\VS2022`.
+
+- `build_cli.bat` builds `build\fs_cli.exe`.
+- `build_top.bat` builds `build\ForesightTOP.dll`. TouchDesigner locks a loaded DLL: turn on `Unload Plugin`
+  on the CPlusPlus TOP, build, copy the DLL to `td\`, turn it off again.
+- After changing the channels, the history rows or the texture's layout, run `python make_glsl.py`.
+- The component is edited in `Foresight.toe`, live or through its files, and saved with the project.
+  `scripts\td_fs_save.py` (in `sndviz-lab`, run through `scripts\envoy.py <port> py <script>`) writes
+  `td\foresight_test.tox` from it with Embody's portable export, which leaves the file links out.
+- `Foresight.toe` also holds `/file_dialog_crash_guard`, a start hook beside the component and not part of
+  it. It keeps Windows' file-dialog library loaded: a guard against a crash seen on one PC shortly after a
+  file dialog closed. Delete it to turn the guard off.
+
+## Test
+
+The test scripts are not in this repo yet: they live in the lab folder beside it, `sndviz-lab`, with its Python
+environment. From there:
+
+- `torch-env\Scripts\python.exe scripts\engine_parity.py artnow` compares the core with the Python version stage by
+  stage. Also `base`, `slow`, `fast`, `sparse`, `step` for the made-up songs.
+- `torch-env\Scripts\python.exe scripts\engine_checks.py` runs the block-size, made-up-song, 48 kHz and tap checks.
+- `torch-env\Scripts\python.exe scripts\engine_attr.py` checks what the sound is and what gets shown, on made-up
+  signals with known answers: level, spectrum, colour, notes, space, length, pump, density, confidence, and
+  publishing with a delay and a lead.
+- `torch-env\Scripts\python.exe scripts\tracks_run.py` runs fifteen tracks of other genres (`engine\tracks`, listed with
+  their licences in `tracks.tsv`) and Art Now through the core and compares each with an offline tracker. Results: `tracks_run.tsv`.
+- `torch-env\Scripts\python.exe scripts\tracks_attr.py` runs the same tracks for confidence, warnings and where the
+  new values sit on real music (`tracks_attr.tsv`).
+- `torch-env\Scripts\python.exe scripts\tracks_moments.py` lists, per test track, when the listener warned of a big
+  moment and whether one landed (`tracks_moments.tsv`): where to look when you listen.
+- `torch-env\Scripts\python.exe scripts\engine_moments.py` checks the low end, the drop and the energy on the
+  made-up songs, and lists the drops it reports on the real tracks.
+- `torch-env\Scripts\python.exe scripts\proto_inst.py show` is the prototype for naming hits by instrument (a kick
+  learned per track), scored against tracks whose parts exist separately (`scripts\stems_fetch.py` fetches
+  them). Not in the engine: see `notes.md`.
+- `torch-env\Scripts\python.exe scripts\engine_kick_check.py` measures which hits the panel shows as hard against
+  Art Now's drums recorded alone, and a kick rule that was tried and failed on the made-up songs.
+- `torch-env\Scripts\python.exe scripts\engine_time.py artnow` times the core per 60 fps cook.
+- The instruments: `scripts\inst_parity.py <model.pt>` checks that the engine names as the trained model does and
+  shows each call once; `scripts\inst_expect.py <model.pt>` checks what it expects against what came; `scripts\inst_score.py <model.pt>` scores a model against the answer sheets and their
+  pass marks (`inst_score.py sheets` builds them, `inst_1973.py write` adds the jazz one); `scripts\inst_val.py`
+  scores models on held-back mixes. Training: `inst_egmd.py` fetches the drum recordings, `inst_gen.py` makes
+  the mixes, `inst_train.py` trains, `inst_export.py` writes `fs_namer.inc`. The models and data are in the lab
+  folder's `data\inst` and `data\egmd` (4.4 GB), not in this repo.
