@@ -27,7 +27,7 @@ static const int TEX_W = 512, TEX_H = 140;
 static const int ROW_NOW = 0;             // the channels, in order, then from META on what only the texture carries
 static const int ROW_SPECTRUM = 1;        // NB bands, low to high
 static const int ROW_BEATS = 2;           // 3 rows, newest first: seconds since the beat, its number in the bar, its bar in the phrase
-static const int ROW_MARKS = 5;           // 3 rows, newest first: seconds since, kind (0 big moment, 1 warned and landed, 2 warned and nothing came, 3 the low end came back), size
+static const int ROW_MARKS = 5;           // 3 rows, newest first: seconds since it showed (when it sounded, or later when it was known later), kind (0 big moment, 1 warned and landed, 2 warned and nothing came, 3 the low end came back), size
 static const int ROW_EVENTS = 8;          // 14 rows, newest first: seconds since it sounded, lane, strength, size, novelty, place in the bar (0..15), pan, length, still sounding, number, and the namer's answers for kick, snare, hat and bass (0 until it has named the hit)
 static const int ROW_EXPECT = 22;         // 2 rows: seconds until each of the coming sixteenths; under it, per instrument (kick, snare, hat, bass: EXPECT_STEPS columns each), how sure a hit on each is
 static const int ROW_HIST = 24;           // N_HIST rows, one column per slow frame, the newest at the right edge
@@ -51,6 +51,7 @@ public:
 		for (float& v : chan) v = 0;
 		std::fill(tex.begin(), tex.end(), 0.0f);
 		pending.clear(); unnamed.clear(); shown.clear(); marks.clear(); judged.clear();
+		shownMarks = 0;
 		for (double& t : lastCall) t = -1e9;
 		seenId = 0; count = 0; momentsShown = 0; dropsShown = 0; beatShown = -1; heard = 0;
 	}
@@ -175,7 +176,8 @@ public:
 			unnamed.erase(unnamed.begin() + k);
 		}
 
-		// ---- key moments
+		// ---- key moments. each shows from the display time it is first shown at, as early as the delay allows and never
+		// before it sounded: one known later than that starts fresh, so what follows its age is not cut short
 		while (momentsShown < e.momentCount())
 		{
 			const long long i = momentsShown - (e.momentCount() - (long long)e.momentLog.size());
@@ -184,7 +186,8 @@ public:
 				const Moment& m = e.momentLog[(size_t)i];
 				if (m.time > T) break;
 				v[C_moment] = std::max(v[C_moment], (float)m.size);
-				marks.push_front({ m.time, 0, m.size });
+				marks.push_front({ std::max(m.time, T), 0, m.size });
+				shownMarks++;
 			}
 			momentsShown++;
 		}
@@ -198,7 +201,8 @@ public:
 			{
 				if (a.result == 1) v[C_confirmed] = std::max(v[C_confirmed], (float)a.landed);
 				else v[C_cancelled] = 1;
-				marks.push_front({ a.t1, a.result, a.landed });
+				marks.push_front({ std::max(a.t1, T), a.result, a.landed });
+				shownMarks++;
 				judged.push_back(a.target);
 				if (judged.size() > 32) judged.pop_front();
 				continue;
@@ -220,7 +224,8 @@ public:
 				const Drop& d = x.drops[(size_t)i];
 				if (d.time > T) break;
 				v[C_drop] = std::max(v[C_drop], (float)d.size);
-				marks.push_front({ d.time, 3, d.size });
+				marks.push_front({ std::max(d.time, T), 3, d.size });
+				shownMarks++;
 			}
 			dropsShown++;
 		}
@@ -343,6 +348,8 @@ public:
 		}
 	}
 
+	long long marksShown() const { return shownMarks; }      // key moments shown so far; the newest of them head ROW_MARKS
+
 	// the hits shown so far, newest first, for a table: the fields of ROW_EVENTS in its order
 	int eventCount() const { return (int)tex[(size_t)TEX_W * ROW_NOW + M_EVENTS]; }
 	float event(int i, int field) const { return tex[(size_t)TEX_W * (ROW_EVENTS + field) + i]; }
@@ -363,7 +370,7 @@ private:
 	std::deque<Shown> shown;             // the last MAX_EVENTS shown, newest first
 	std::deque<Mark> marks;
 	std::deque<long long> judged;        // warnings whose verdict has been shown
-	long long seenId = 0, count = 0, momentsShown = 0, dropsShown = 0, beatShown = -1;
+	long long seenId = 0, count = 0, momentsShown = 0, dropsShown = 0, beatShown = -1, shownMarks = 0;
 	double heard = 0;
 };
 

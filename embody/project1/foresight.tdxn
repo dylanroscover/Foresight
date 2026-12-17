@@ -1,6 +1,6 @@
 format: tdxn
 version: '2.2'
-build: 9
+build: 10
 generator: Embody/6.3.16
 td_build: 099.2025.33550
 network_path: /project1/foresight
@@ -300,6 +300,13 @@ custom_pars:
     clampMin: true
     clampMax: true
     help: No warning while the clock's confidence is under this. 0 warns even on music with no beat.
+  - name: Sensitivity
+    style: Float
+    label: Big Moment Sensitivity
+    default: 0.5
+    clampMin: true
+    clampMax: true
+    help: How readily a jump in energy, or the music slamming back after a short break, counts as a big moment. 0.5 is the tuned middle; lower marks only the largest, higher marks more.
   - name: Callbacks
     style: DAT
     label: Callbacks DAT
@@ -315,7 +322,7 @@ custom_pars:
   About:
   - name: Version
     style: Str
-    default: 0.9.1
+    default: 0.9.4
     readOnly: true
     help: The version of this component.
   - name: Build
@@ -426,6 +433,7 @@ operators:
     Armtension: =parent.Foresight.par.Armtension
     Armbeats: =parent.Foresight.par.Armbeats
     Armsure: =parent.Foresight.par.Armsure
+    Sensitivity: =parent.Foresight.par.Sensitivity
   position: [1600, 200]
   size: [130, 90]
 - name: glsl_panel

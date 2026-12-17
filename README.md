@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Live audio analysis for TouchDesigner that knows what is about to happen.</b><br>
-  <sub>0.9.1, not released yet &nbsp;·&nbsp; Windows &nbsp;·&nbsp; TouchDesigner 2025.33550 or later &nbsp;·&nbsp; GPL-3.0</sub>
+  <sub>0.9.4, not released yet &nbsp;·&nbsp; Windows &nbsp;·&nbsp; TouchDesigner 2025.33550 or later &nbsp;·&nbsp; GPL-3.0</sub>
 </p>
 
 Most audio-reactive patches flinch *after* the sound. Foresight listens the way a VJ does. It keeps a musical clock, so
@@ -49,7 +49,10 @@ https://github.com/user-attachments/assets/f13178de-28c0-4a6f-bb8f-f118d6001c2d
 - **Hits.** Low, mid and high, each with strength, size, novelty, place in the bar, stereo place and length.
 - **What is coming.** A warning before a big moment with the time until it, then *landed* or *came to nothing*. The
   hits expected over the next bar, with how sure each is.
-- **Moments.** Big moments, tension from 0 to 1, energy, whether the low end is in, and the drop when it comes back.
+- **Moments.** Big moments, each with a size: the music arriving with a jump in energy, or slamming back after a
+  short cut. `Big Moment Sensitivity` sets how readily they are marked. A big moment is known about half a second
+  after it sounds, and shows that much late unless `Delay` holds the picture back as long. Also tension from 0 to
+  1, energy, whether the low end is in, and the drop when it comes back.
 - **The sound.** Level in four bands, a 64-band spectrum from 40 Hz to 10 kHz, brightness, noisiness, edge, change,
   density, pump, the twelve note classes with the bass note, and stereo place and width per band.
 - **Memory.** All of it for the last 11.9 seconds, one column every 23 ms.

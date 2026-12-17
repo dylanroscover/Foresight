@@ -1126,3 +1126,347 @@ history is 2.65 pixels wide and each pixel took one reading); each pixel now tak
 
 Not done: a soak; only two tracks were looked at in recordings; the README's montage clip shows the cube look
 before the explosion was added.
+
+## Big moments from an energy jump (2026-12-16, version 0.9.2)
+
+The owner: Foresight does not find the big moments in most songs; it should fire on the bangers, where there is a
+lot of energy for that moment in the song, live and on any music. Step one of two (step two, learning the song as
+it plays, is not in this). Built in the worktree `Foresight-wt-moments`, measured in `sndviz-lab/moments_study`.
+No TouchDesigner was run.
+
+**The reference, made before the rule and not changed after.** Nobody listened: it is a rule's answer that hears
+the whole file (`scripts/moments_reference.py`, `moments_study/reference.json`). Energy per 23 ms frame: the mean
+of loudness (the frame's power in dB) and fullness (the mean of the four bands' levels in dB, under 150 Hz, to
+800, to 4000, above), as a power mean over a quarter second. A big moment where the median energy of the next 4 s
+stands at least 3 dB over the median of the 8 s before, at least 2.5 times the track's usual such jump (its 75th
+percentile over the whole track), with the 4 s after at least 0.6 of the way up the track's range (10th to 98th
+percentile); not in the first 8 s of sound; at least 8 s apart. Its time is where the new level is reached and
+held (the quarter-second energy stays within 6 dB of it for 2 s), then the sharpest onset within 0.1 s. Two
+earlier versions were thrown out after looking at the zooms (`pictures/reference_zooms.png`): a mean let a gap
+after the owner's held-out song's return pull its time 4 s late, and a shorter jump put Art Now's return on a pickup hit a second
+before bar 81. 14 moments on 14 tracks, 12 of them strong (4 dB or more); none on the ambient, solo piano, bossa
+nova and Coin of the Realm tracks. Held out of all tuning, chosen before the rule existed: the owner's held-out song and the hip hop
+track (reggae was the first choice and was swapped because its only moment is at 10 s, before a live rule can
+judge anything).
+
+**The score** (`scripts/moments_score.py`): a moment is found when an arrival mark (kind 0, 1 or 3) says it
+sounded within one beat of it (the listener's median beat, 0.3 to 0.75 s), or 0.5 s with no beat. Off: the
+mark's time less the reference; seen: when the mark was known less the reference; age: how old the mark already
+is when known. An extra mark has no reference moment within reach.
+
+**The rule** (`jumpFrame` in `foresight_core.h`, once per slow frame, causal). The energy as above, its power mean
+over the last beat against the median of the sixteen beats before that (with no beat, confidence under 0.3: half
+a second against eight seconds). Constants, in one place at the top of the file:
+- `JUMP_DB` 3: the last beat at least 3 dB over the bars before;
+- `JUMP_USUAL` 2.25: and at least 2.25 times the song's usual jump (75th percentile of its size so far);
+- `JUMP_HIGH` 0.5: and at least half way up the song's range so far (10th to 98th percentile of beat energies,
+  counted from where there are bars before, so a quiet start does not stretch it);
+- `JUMP_FROM` 0.5: from bars no higher than half way: an arrival, not a swell in a part that was already full;
+- `JUMP_HOLD` 0.75: beats it must hold, unless a big moment on a bar start (the onset rule) lands between where it
+  began and half a beat after it first passed; then at once, and that bar start's size times `JUMP_BONUS` 0.25 is
+  added;
+- `JUMP_REST` 8 s: the frames passing must begin 8 s after the last mark; `JUMP_SONG` 16 s: none in a song's
+  first 16 s; a silence of 2 s or more (`RESTART`) starts a new song's range;
+- size: its rank among the song's big moments so far (1 for the biggest yet), times 0.75 plus a quarter for how
+  far over what counts (full at `JUMP_FULL`, 3 times), plus the bonus, at most 1.
+- its time: where it began (back from the first passing frame while the last beat stood more than a quarter of
+  that jump over the bars before), then the hardest hit from there to the first passing frame; a bar start within
+  a quarter beat of that hit gives the time instead. The mark carries that time, not the time it was known: the
+  publisher allows it (`Moment::time` and `known` are separate) and shows it as already that old.
+- `sensitivity` on the engine, `Big Moment Sensitivity` on the operator (0 to 1, default 0.5): `JUMP_DB` and
+  `JUMP_USUAL` times 2^(1 - 2 x sensitivity).
+The bar-start rule no longer marks on its own (it made most of 0.9.1's extra marks); the warnings, their verdicts
+and the tension still read it as before.
+
+**The drop.** The low end is out after two bars without a strong low frame (`LOW_BARS` 2), or 2 s with no beat
+(`LOW_HOLD`), for the `low_end` channel and the drop alike. A drop now also needs the music to jump with it within
+a beat: the rule's tests without `JUMP_FROM` and the hold. Without that the looser hold gave the solo piano 21
+drops (from 10) and the ambient track 6 (from 1); with it, none on either. When a drop is marked, no big moment is
+marked beside it for that arrival. Its time is still when the low end came back; the pulse waits for the jump.
+
+**Tuned** on the twelve other tracks together, never per track, first in Python on what the 0.9.1 listener hears
+(`scripts/moments_proto.py`, sweeps over the constants), then in the core. Held out checked once, at the end.
+
+| Track | Reference (strong) | 0.9.1 found / extra | 0.9.2 found / extra | 0.9.2 seen, s |
+|---|---|---|---|---|
+| ambient (no big moment) | 0 | 0 / 8 | 0 / 2 | |
+| bossa nova | 0 | 0 / 13 | 0 / 2 | |
+| solo piano (no big moment) | 0 | 0 / 17 | 0 / 1 | |
+| dubstep | 1 (1) | 0 / 56 | 0 / 1 | |
+| funk | 4 (4) | 0 / 45 | 2 / 6 | 0.73 |
+| hardstyle | 1 (1) | 1 / 34 | 1 / 1 | 0.15 |
+| jazz 1973 | 1 (0) | 0 / 40 | 0 / 2 | |
+| jazz Coin of the Realm | 0 | 0 / 8 | 0 / 0 | |
+| psytrance | 1 (1) | 0 / 30 | 1 / 2 | 0.49 |
+| reggae | 1 (0) | 0 / 27 | 0 / 1 | |
+| techno Art Now | 2 (2) | 1 / 19 | 1 / 0 | 0.40 |
+| waltz | 1 (1) | 0 / 40 | 0 / 1 | |
+| hip hop (held out) | 1 (1) | 0 / 17 | 0 / 0 | |
+| the owner's held-out song | 1 (1) | 1 / 54 | 1 / 1 | 0.67 |
+| all | 14 (12) | 3 / 408, 413 marks | 6 / 20, 26 marks | 0.58 |
+
+0.9.1's three are about chance with 413 marks. In 0.9.2: median off 0.13 s, median seen 0.58 s after the
+reference moment, median age when known 0.41 s (the Golden Kubricks blast fades from 0.45 s of age, so it shows
+most of it; `Delay` takes off what it holds back). Marks on the two tracks with no big moment: 3 (0.9.1: 25).
+Drops: 2 (0.9.1: 19). Of the six found, hardstyle's is the warning that landed (unchanged); the new rule's own
+mark there fires 1.6 s early on the riser before the drop. Held out: the owner's held-out song found (the drop at 3:28.5, 0.28 s
+after the reference, known 0.67 s after), plus its landed warning 2 s later counted extra; hip hop missed (its
+arrival is 2.0 times its usual jump, 2.25 is asked).
+
+Checks (`scripts/moments_checks.py`, `checks_0.9.2.txt`): the marks are identical in 735-sample blocks, ragged
+blocks and all at once (Art Now, psytrance, funk). A track, 3 s of silence, then Art Now: nothing in its first
+16 s and as many marks as alone, but the one mark takes the pickup hit at 153.63 s instead of the downbeat at
+154.59 s, because the rest of the listener (tempo, hit levels) does not start again after a silence.
+Sensitivity, through the command line's `--sensitivity` (the operator's parameter was not tried in
+TouchDesigner): 2 big moments and drops on the twelve tuning tracks at 0, 19 at 0.5, 72 at 1.
+The engine's gates against this build (`scripts/moments_gates.py`, `gates_0.9.2.txt`): parity with the Python
+version on Art Now and the base, sparse and step songs, every stage within its marks (beats, hits, sizes, tension
+and warnings are untouched); the block-size, made-up-song, 48 kHz and tap checks pass; the attribute checks pass.
+`engine_moments.py songs` fails two marks written for 0.9.1's drop: on `base` the drop is stamped at bar 33
+(64.37 s) but its pulse comes 0.23 s later, when the jump is seen; on `sparse` only the bar 25 drop is left. Its
+first, at 8 s, is the song starting (nothing in a song's first 16 s now), and its return at bar 33 is 7.4 dB over a
+usual jump of 6.3 dB, short of 2.25 times it: that song's beats swing hard between kick and no kick.
+
+**What is still wrong.**
+- A live rule with about a beat to decide cannot tell a riser or a pickup before the arrival from the arrival:
+  hardstyle fires 1.6 s early on its riser, the waltz 1.1 s early, and the joined-songs run takes Art Now's pickup.
+- A gradual arrival (funk 3:06, dubstep 2:22) passes late, so its time can land outside a beat.
+- Re-entries after one or two bars out inside a full part (psytrance 1:10, 2:37, 5:12) do not fire: the bars before
+  are not low enough (`JUMP_FROM`). The reference leaves them out too, so the score does not see it.
+- Music whose energy swings beat to beat (sparse kicks, strummed acoustic music, the made-up songs) has a large
+  usual jump, and its arrivals do not clear 2.25 times it.
+- On music with no big moment it still fires now and then: ambient 2, bossa nova 2, solo piano 1.
+- The reference is a rule. The owner's ears are the judge.
+
+## Big moments, round 2 (2026-12-16, evening, version 0.9.3)
+
+What a look at 0.9.2 found: far fewer false marks, but 6 of 14 is not enough, and two things are wrong in
+kind: it fired on the riser before a drop and was then held off the real arrival by the rest time, and it never
+marks the music slamming back after a short break (the owner's held-out song does it from 1:10 to 1:35). Also asked: a
+better normaliser than one multiple of the usual jump, the two made-up-song checks back, and no more marks on the
+tracks with no big moment. 0.9.2's sources are kept as `moments_study/foresight_*_0.9.2.h`, its operator as
+`ForesightTOP_0.9.2.dll`.
+
+**The reference, a second class.** The first class is unchanged. Re-entries (`moments_reference.py`, `class` 2 in
+`reference.json`, zooms in `pictures/reference_zooms_reentries.png`): the quarter-second energy falls under the
+median of the 4 s before by 8 dB or twice the track's usual dip (how far it falls under that median at its 5th
+percentile), whichever is more, from a level at least 0.6 up the track's range; it comes back within 3 dB of that
+level at most 0.4 s after it was last half that deep, 0.2 to 6 s after the break began, and its median over the
+next 2 s stays within 3 dB. Not within 2 s of a first-class moment, 2 s apart. The usual-dip term was added after
+the first try gave the waltz 20 (the gaps between its strums); the 0.4 s is measured from half depth because
+the owner's held-out song's breaks swell back over a riser. 15 re-entries: the owner's held-out song 7 (1:12.8, 1:16.3, 1:24.4, 1:32.3, 3:32.0, 3:39.9,
+3:47.9), Art Now 3, reggae 2, bossa nova, hardstyle and the waltz 1 each; none on the ambient and solo piano tracks.
+The held-out pair stays the owner's held-out song and hip hop, so 7 of the 15 are held out.
+
+**What changed in the rule** (`jumpFrame`, constants at the top of `foresight_core.h`):
+- The jump is measured over the last half bar (`JUMP_NOW` 2 beats; 1 s with no beat), not one beat. This is the
+  better normaliser: a half bar evens out the swing from kick to no kick before the jump is set against the
+  song's usual jump, which falls with it. On the 0.9.1 features, at the same 12 references, events that are not
+  moments but score above the 8th reference fell from 6 to 3. Other normalisers were tried and lost to it: the
+  fullness jump against its own usual, the 90th, 98th and 99th percentile of the signed jump, its spread, and the
+  spread of the bars before.
+- Body (`JUMP_BODY` 0.5): the fullness must rise at least half as fast as the loudness. Hardstyle's riser raises
+  the band under 150 Hz by 35 dB while the rest falls; the drop fills all four bands.
+- A clearly bigger arrival (`JUMP_BIGGER` 1.5 times the last one) may mark inside the 8 s rest; a run of passing
+  frames that began before the last mark never marks.
+- Where it began: walked back on the fullness, not the energy, so a loud pickup does not pull the time early.
+- `JUMP_FROM` 0.6 (was 0.5), and the bars before are judged against the song's range or the span up to the new
+  level when that tops it: early in a song the range is only the intro, and psytrance's first drop sat at 0.53.
+- Re-entries (`BREAK_*`): the last quarter second falls under the median of the bars before by `BREAK_DB` 8 dB or
+  `BREAK_USUAL` 7 times the song's usual jump, from high in the range; from half that depth to all of it within
+  `BREAK_RISE` 0.4 s (a cut, not a fade: this took the piano's phrase ends out), back within `BREAK_BACK` 3 dB
+  within 0.4 s of being half deep (a slam), held `BREAK_HOLD` 0.75 beat (not one strum), `BREAK_MIN` 0.2 to
+  `BREAK_MAX` 6 s long, at least `BREAK_REST` 4 s after any mark, not where a drop marks the same arrival. Size
+  0.4 to 1, from length (full at `BREAK_FULL` 4 s) and depth (full at 24 dB). The usual-jump term is what keeps
+  the strummed and plucked tracks out: their gaps are as deep as a dance track's breaks, but they move far more.
+- The drop: the low end back after two bars, and the bands above it not more than `DROP_DUCK` 6 dB under their
+  last second as it comes (a riser or a boom ducks them; hardstyle's does by 12 dB). The jump gate stays only where
+  there is no beat to follow. Was the gate worth it? Only there: without it the solo piano gets 21 drops, the
+  ambient track 6, Coin of the Realm 5 and the psytrance intro 8 (27 marks on the two tracks with no big moment);
+  with it everywhere, as in 0.9.2, the made-up songs fail (the base drop's pulse 0.23 s late, sparse keeps 1 of 3).
+
+**Tuned** on the twelve other tracks, together, by building the core and scoring (`r1` to `r9` and sweeps in
+`moments_study`); held out checked once, at the end.
+
+| Track | Big moments (ref) | 0.9.1 | 0.9.2 | 0.9.3 | Re-entries (ref) | 0.9.1 | 0.9.2 | 0.9.3 | 0.9.3 extra |
+|---|---|---|---|---|---|---|---|---|---|
+| ambient (no big moment) | 0 | | | | 0 | | | | 0 |
+| bossa nova | 0 | | | | 1 | 0 | 0 | 0 | 2 |
+| solo piano (no big moment) | 0 | | | | 0 | | | | 0 |
+| dubstep | 1 | 0 | 0 | 0 | 0 | | | | 2 |
+| funk | 4 | 0 | 2 | 2 | 0 | | | | 8 |
+| hardstyle | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 0 |
+| jazz 1973 | 1 | 0 | 0 | 0 | 0 | | | | 0 |
+| jazz Coin of the Realm | 0 | | | | 0 | | | | 1 |
+| psytrance | 1 | 0 | 1 | 1 | 0 | | | | 3 |
+| reggae | 1 | 0 | 0 | 0 | 2 | 1 | 0 | 2 | 2 |
+| techno Art Now | 2 | 1 | 1 | 1 | 3 | 0 | 0 | 1 | 3 |
+| waltz | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 2 |
+| hip hop (held out) | 1 | 0 | 0 | 0 | 0 | | | | 2 |
+| the owner's held-out song | 1 | 1 | 1 | 1 | 7 | 0 | 0 | 5 | 1 |
+| all | 14 | 3 | 6 | 6 | 15 | 2 | 0 | 10 | 26 |
+
+All marks: 413 (0.9.1), 26 (0.9.2), 43 (0.9.3); extra, no reference near: 406, 20, 26. On the ambient and solo
+piano tracks: 25, 3, 0. Median seen after the reference: big moments 0.15, 0.58, 0.63 s; re-entries 0.49 s in
+0.9.3. Median age when known 0.46 s. Hardstyle's big moment is now the rule's own mark at the drop (52.82 s),
+nothing on the riser. Held out: the owner's held-out song's drop and 5 of its 7 re-entries (1:16.3 falls 3.5 s after the 1:12.8
+one, inside the 4 s rest; 3:32.0 falls inside the rest after the drop at 3:28.5); hip hop's arrival missed again (its intro
+swells nearly as loud: 3.8 dB over the bars before, against a usual jump of 4.4 dB) and 2 re-entries marked that
+the reference does not have.
+Checks (`checks_0.9.3.txt`): marks identical in 735-sample blocks, ragged blocks and all at once (Art Now,
+psytrance, funk); sensitivity 0, 0.5 and 1 give 5, 29 and 170 big moments and drops on the twelve tuning tracks.
+The new song after 3 s of silence: nothing in its first 16 s, but 4 marks where Art Now alone has 5 (the break at
+3:17.8 is missing and two times move by half a second): the rest of the listener, its tempo and hit levels, does
+not start again after a silence, and the half-bar windows follow its tempo. That check now fails. (Round 3: the
+same marks move when Art Now alone only starts a few samples late, so this cause is not proven.)
+Gates (`gates_0.9.3.txt`): parity with the Python version on Art Now and the base, sparse and step songs within
+every mark; block-size, made-up-song, 48 kHz and tap checks pass; attribute checks pass; and `engine_moments.py
+songs` passes all its marks again: the base drop on bar 33 to the frame, sparse's three drops. The gates ran on the
+build before one fix (the sensitivity made breaks easier instead of harder below 0.5; at 0.5 it changes nothing).
+
+**What still fails.**
+- Big moments stay at 6 of 14. Art Now's first (0:26.9) is marked a second late at the top of its ramp; the
+  waltz's a second early on a strum; dubstep's and funk 3:06 rise slowly (funk's drop takes that arrival 0.53 s late,
+  just outside the reach); funk 0:16, reggae 0:10 and 1973 come too early in the song or are too small.
+- Funk marks 8 re-entries the reference lacks, at its stop-time hits; Art Now and hardstyle mark a few more breaks
+  than the reference keeps. By the pictures most look like real cuts; the reference's rule is stricter than the
+  live one.
+- The re-entry's 4 s rest costs a break that follows another mark inside it (the owner's held-out song, 1:16.3 and 3:32.0).
+- Bossa nova's one re-entry is lost to the usual-jump term that keeps its strum gaps out.
+- The reference is still a rule. The owner's ears are the judge.
+
+## Big moments, round 3: songs with no silence between them (2026-12-16, night, version 0.9.4)
+
+Asked: make 0.9.3 hold up on live input, where songs follow each other with no silence; show a mark from the later
+of when it sounded and the display time it is first shown at; say what the delay to an arrival is made of and
+measure a quicker hold; take the debug hooks out of the core. No new attempt at the 14 reference arrivals.
+Pass marks, from the request: in each pair the second track keeps all its marks but at most one, with at most one
+more after its first 16 s; on single tracks nothing worse than 0.9.3 (found, extra marks, none on the ambient and
+solo piano tracks).
+
+**What carries over from one song to the next.** Without 2 s of silence the jump rule never starts again. In 0.9.3
+it held, of the song so far: the range's top and floor (98th and 10th percentile of the half-bar energy) and the
+usual jump (75th percentile of its size), each over up to the last 16384 frames (about six minutes at 43 frames a
+second), and the ranks that size a mark (every arrival since the song began). The rest of the listener already
+forgets: the tempo fit weighs each older beat 0.9 times the next, and the levels hits are measured against
+(`Level`) are the 98th percentile of the last minute. Neither explains a lost mark below.
+
+`moments_mix.py` joins two tracks with a 4 s crossfade and matches the second track's marks (kinds 0 and 3) alone
+against in the mix within 1 s. On 0.9.3 (`mix_0.9.3.txt`) two of the five pairs pass: the owner's held-out song
+after hardstyle keeps 1 of its 6 marks (hardstyle's loud top holds its re-entries under half the range); Art Now
+after psytrance keeps 2 of 5; hardstyle after the owner's held-out song adds a drop on its riser at 51.2 s and a
+mark at 232.0 s.
+
+**Tried**, on the twelve tuning tracks (`score_<label>.tsv`, the mix in `try_<label>.txt`; no mix run of mem* was kept).
+The ranks set only a mark's size, not whether it marks, so they move none of these columns; 0.9.4 gives them the
+top's memory.
+
+| Label | Top | Floor and usual jump | Not gathered | First mark | Big | Re-entries | Extra | Quiet | Mix pairs passing |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.9.3 | song | song | - | 16 s | 5/12 | 5/8 | 23 | 0 | 2 of 5 |
+| mem30 | 30 s | 30 s | - | 16 s | 2/12 | 3/8 | 25 | 0 | |
+| mem60 | 60 s | 60 s | - | 16 s | 3/12 | 4/8 | 25 | 2 | |
+| mem120 | 120 s | 120 s | - | 16 s | 4/12 | 5/8 | 23 | 0 | |
+| v1 | 60 s | floor 60 s, usual song | - | 16 s | 3/12 | 4/8 | 25 | 0 | 3 of 5 |
+| v3 | 60 s | floor 60 s and at least 6 dB under the top, usual song | 8 s | 16 s | 3/12 | 5/8 | 25 | 0 | 3 of 5 |
+| v4 | song | song | 8 s | 16 s | 5/12 | 5/8 | 23 | 0 | 3 of 5 |
+| v6 | 60 s | song, the floor at least 6 dB under the top | 8 s | 16 s | 5/12 | 5/8 | 23 | 0 | 4 of 5 |
+| v8 | 60 s | as v6 | 12 s | 16 s | 5/12 | 5/8 | 24 | 0 | 5 of 5 |
+| v9 | 60 s | as v6 | 16 s | 20 s | 5/12 | 5/8 | 26 | 2 | 3 of 5 |
+| **v10 = 0.9.4** | 60 s | as v6 | 12 s | 20 s | 5/12 | 5/8 | 23 | 0 | 5 of 5 |
+| v11 | 60 s | as v6, over the last 180 s | 12 s | 20 s | 5/12 | 5/8 | 25 | 0 | 5 of 5 |
+| v12 | 60 s | as v6, over the last 120 s | 12 s | 20 s | 4/12 | 5/8 | 22 | 0 | 5 of 5 |
+| v13 | 30 s | as v6 | 12 s | 20 s | 4/12 | 5/8 | 26 | 0 | 5 of 5 |
+| v14 | 120 s | as v6 | 12 s | 20 s | 5/12 | 5/8 | 23 | 0 | 4 of 5 |
+
+(v2, v1 with the median for the usual jump: 36 extra. v5, v3 gathering from the start: as v3. v7, v6 with a 4 dB
+floor: as v6. v15, 0.9.4 with no floor under the top, on all fourteen tracks (`score_v15all.tsv`, `try_v15.txt`):
+re-entries 10 to 8 of 15 and reggae after hardstyle fails.) What each piece does, by these runs: a minute of memory
+for the top lets a song's range come down from a louder song before (with 120 s or none, v14 and v4, the held-out
+song after hardstyle keeps 4 and 1 of its 6 marks); a floor and usual jump of a minute or two lose big moments (v1,
+v3, v12); the range kept at least 6 dB (`RANGE_MIN`) holds the re-entries when the last minute's top comes down;
+not gathering the song's first 12 s (`JUMP_SETTLE`) keeps the crossfade out (Art Now after psytrance keeps 3 of 5 at
+8 s, 4 at 12 s) but gives bossa nova a mark at 0:21.4; the first mark waiting 20 s (`JUMP_SONG`, was 16) so 8 s are
+gathered takes Coin of the Realm's at 0:18.3, so the extra marks stay at 23. 0.9.4 is v10: the range's top and the
+ranks remember 60 s (`JUMP_MEMORY`), the floor and the usual jump keep the song so far. v11, which makes those forget
+after 180 s, passes the mix too and keeps psytrance's 4:31.6 after ambient, but adds two marks on funk (3:16.8,
+3:29.1): not adopted, by the pass mark.
+
+**0.9.4 in the mix** (`mix_0.9.4.txt`, `checks_0.9.4.txt`, all five PASS):
+
+| Second track after first | Alone | Kept | Added, first 16 s | Added after |
+|---|---|---|---|---|
+| the owner's held-out song after hardstyle | 6 | 6 | 3.6 s drop, 7.6 s drop | none |
+| reggae after hardstyle | 4 | 4 | 4.5 s | none |
+| Art Now after psytrance | 5 | 4 (3:17.8 lost) | none | none |
+| hardstyle after the owner's held-out song | 2 | 2 | 1.6, 3.6, 14.4 s | 232.0 s |
+| psytrance after ambient | 3 | 2 (4:31.6 lost) | 13.2 s | none |
+
+Seven marks come in the second tracks' first 16 s, at most three in one pair. Inside the crossfade (its first 4 s):
+1.6 and 3.6 s in hardstyle after the held-out song, and a drop at 3.6 s in the held-out song after hardstyle. From 4
+to 16 s: 4.5, 7.6 (a drop), 13.2 and 14.4 s. With no silence the 20 s wait never starts again, so the new song's
+start is judged against the end of the old one. Only 1.6 s is new since 0.9.3 (`mix_0.9.3.txt`). The two lost
+marks: psytrance's 4:31.6 has no reference (an extra mark alone). After ambient the floor and usual jump still hold
+the ambient track (`trace_ambient_psytrance_0.9.4.txt`), and it fails two tests it passes alone: the floor is 26.7 dB
+against 29.9, which puts the bars before at 0.67 of the range, over `JUMP_FROM` 0.6 (0.58 alone), and the usual jump
+is 1.78 against 1.20, so the 3.2 to 3.3 dB jump is under the 4.0 dB it then needs (2.7 alone). Art Now after psytrance is not a no-silence case: psytrance's tail has 2 s of
+silence, so the range starts again at the join. Its 3:17.8 hangs on where the frames fall: Art Now alone, only
+started 300, 700, 1500 or 2900 samples late, loses it every time, and 0:32.2 too at 300 and 1500
+(`shift_0.9.4.txt`, `moments_shift.py`). Three other tracks tried the same way: reggae loses 2:23.4 at 2900
+samples, hardstyle gains 3:52.0 at 700, 1500 and 2900 (the mark it adds after the held-out song), psytrance does not
+move.
+
+The old two-song check (Art Now after psytrance and 3 s of silence) still fails: 4 marks where alone has 5 (3:17.8
+missing, 0:32.2 at 0:31.7, 2:34.6 at 2:35.1); nothing in the second song's first 16 s passes. Round 2 put the
+failure on the tempo and hit levels not starting again; `shift_0.9.4.txt` shows the same marks moving with no first
+song at all, so that cause is not proven.
+
+**When a mark shows** (`foresight_publish.h`). Each mark (big moment, warning landed or not, drop) enters the marks
+rows at the later of when it sounded and the display time it is first shown at. With `Delay` at 0 it shows new the
+moment it is known; with `Delay` at least as long as it took to know, it shows at the moment it sounded. 0.9.3 put
+in its own time, so with `Delay` at 0 it showed already old: a median 0.46 s (`score_0.9.3.tsv`). `fs_cli` now writes,
+per published block, the age each new mark first shows at (`"shown"`). Checked with `--publish` (`checks_0.9.4.txt`,
+all PASS): at `Delay` 0 every mark on Art Now (5, kind 0), funk (12, kinds 0 to 3), hardstyle (4, kinds 0 to 2) and
+psytrance (6, kinds 0 to 2) first shows 0.0000 s old (one block is 0.0167 s); at `Delay` 0.7 s each mark known
+within 0.7 s of sounding (5, 10, 4, 5, the same kinds) shows within one block of its own time.
+
+**What the delay is made of** (`delay_0.9.4.txt`; `delay_parts_0.9.4.txt` from a copy of the 0.9.4 sources that
+prints each arrival, not kept). Six of the 14 reference big moments are found, seen a median 0.63 s after them: the
+hardstyle warning that landed 0.15 s, the held-out song's drop 0.37 s, and four of the rule's own arrivals:
+
+| Reference | Mark put at | Window filling (mark to first passing frame) | Then waited | Fired by | Seen |
+|---|---|---|---|---|---|
+| funk 2:00.8 | -0.52 s | 1.14 s | 0.39 s | the hold (0.75 beat) | 1.02 s |
+| funk 5:10.4 | -0.41 s | 1.13 s | 0 | a big moment on a bar start | 0.72 s |
+| psytrance 0:56.9 | +0.23 s | 0.30 s | 0.19 s | a bar start, once known | 0.72 s |
+| Art Now 2:34.6 | 0.00 s | 0.54 s | 0 | a bar start | 0.53 s |
+
+Most of it is the half-bar window filling until the jump passes 3 dB and 2.25 times the usual jump (0.30 to 1.14 s).
+The 0.75-beat hold binds on one of the four; three fire at once on a bar start. The rest is where the mark is put:
+back at the hardest hit where the jump began. A quicker hold, 0.5 beat (`score_vholdall.tsv`, `delay_vholdall.txt`,
+`mix_vhold.txt`): the same 6 of 14 and 10 of 15, median seen 0.63 s unchanged (only funk 2:00.8 comes sooner, 1.02 to
+0.91 s), all five mix pairs pass, extra marks 26 to 30. Not adopted.
+
+**Also changed.**
+- The drop now waits `DROP_LOOK` 0.04 s (two frames) for the bands above the low end to duck before it counts: in the
+  mix hardstyle's riser marked a drop (51.2 s) on the frame the low end came back, before the bands fell. On the
+  single tracks it takes psytrance's drop at 4:16.1 (no reference) away, and the held-out song's drop is known
+  0.04 s later (seen 0.33 to 0.37 s).
+- `JUMP_DEBUG` and `JUMP_MARKS` are out of `foresight_core.h`; `moments_debug.py` moved to `moments_study/retired`.
+
+**0.9.4 on every track** (`score_0.9.4.tsv` against `score_0.9.3.tsv`): 6 of 14 big moments, 10 of 15 re-entries,
+26 extra, 43 marks, none on the ambient and solo piano tracks, median seen 0.63 and 0.49 s, median age 0.46 s: the
+same totals. By track: bossa nova one extra more (0:21.4), Coin of the Realm one fewer, psytrance's 4:16.1 drop gone
+and an arrival at 4:31.6 instead, drops 5 to 4. Gates (`gates_0.9.4.txt`): all pass (block sizes, made-up songs 29
+of 29, 48 kHz, taps, attributes, `engine_moments.py songs` with the base drop on bar 33 at 64.366 s and sparse's three
+drops, parity on Art Now and the base, sparse and step songs). Sensitivity 0, 0.5 and 1: 4, 29 and 174 marks on the
+tuning tracks. Builds: `moments_study/fs_cli_0.9.4.exe`, `ForesightTOP_0.9.4.dll` (and `engine/td`).
+
+**What still fails.**
+- Marks hang on where the frames fall: started a few samples late, Art Now loses one or two of its five, reggae
+  one of four, and hardstyle gains one (`shift_0.9.4.txt`). Live input starts anywhere.
+- Only the range's top and the ranks forget. The floor and the usual jump keep up to six minutes, so a quiet song
+  before holds the next one's floor down and its usual jump up (psytrance after ambient loses one mark).
+- Right after a join, with no silence, up to three marks in the new song's first 16 s (seven over the five pairs).
+- The old two-song check fails, on marks that move with where the frames fall.
+- Big moments stay at 6 of 14.

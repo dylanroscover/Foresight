@@ -1,7 +1,7 @@
 // feeds a raw 32-bit float file through the engine in blocks and writes what it found as json,
 // in the shape of demo_live.live_pass, so the python checks can read it.
 // usage: fs_cli <in.f32> <rate> <channels> <out.json> [--block n | --ragged | --all] [--tap seconds]... [--tapphrase seconds]... [--noauto] [--trace]
-//        [--publish <delay> <lead> <out.f32>] [--bands <out.f32>]
+//        [--publish <delay> <lead> <out.f32>] [--bands <out.f32>] [--sensitivity 0..1]
 // taps are given in time order. --publish also runs what the operator shows, once per block, and writes its channels
 // as rows of floats, with the last texture beside them as <out.f32>.tex. --bands writes the namer's bands, IB floats
 // per frame of the low curve; frame f is centred at (f * 128 + 512) / analysis rate
@@ -28,6 +28,7 @@ int main(int argc, char** argv)
 	const int ch = atoi(argv[3]);
 	int block = 735;
 	bool ragged = false, all = false, traceOut = false, autoBar = true;
+	double sensitivity = 0.5;
 	const char* pubPath = nullptr;
 	const char* bandsPath = nullptr;
 	Publisher pub;
@@ -40,6 +41,7 @@ int main(int argc, char** argv)
 		else if (!strcmp(argv[i], "--tap") && i + 1 < argc) taps.push_back({ atof(argv[++i]), false });
 		else if (!strcmp(argv[i], "--tapphrase") && i + 1 < argc) taps.push_back({ atof(argv[++i]), true });
 		else if (!strcmp(argv[i], "--noauto")) autoBar = false;
+		else if (!strcmp(argv[i], "--sensitivity") && i + 1 < argc) sensitivity = atof(argv[++i]);
 		else if (!strcmp(argv[i], "--trace")) traceOut = true;
 		else if (!strcmp(argv[i], "--bands") && i + 1 < argc) bandsPath = argv[++i];
 		else if (!strcmp(argv[i], "--publish") && i + 3 < argc) { pub.delay = atof(argv[++i]); pub.lead = atof(argv[++i]); pubPath = argv[++i]; }
@@ -61,12 +63,16 @@ int main(int argc, char** argv)
 	e.keep = true;
 	e.keepBands = bandsPath != nullptr;
 	e.autoBar = autoBar;
+	e.sensitivity = sensitivity;
 	std::vector<std::array<double, 2>> tapLog;      // engine time, bar moves seen just before the tap
 	size_t nextTap = 0;
 	unsigned seed = 12345;
 	std::vector<double> cost;      // milliseconds per block
 	FILE* pubOut = pubPath ? fopen(pubPath, "wb") : nullptr;
 	if (pubPath && !pubOut) { fprintf(stderr, "cannot write %s\n", pubPath); return 1; }
+	// each key moment as the operator first shows it: engine time, its age then, kind, size
+	std::vector<std::array<double, 4>> shownLog;
+	long long shownSeen = 0;
 	long pos = 0;
 	while (pos < frames)
 	{
@@ -80,6 +86,9 @@ int main(int argc, char** argv)
 		if (pubOut) pub.update(e, 0.0);
 		cost.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
 		if (pubOut) fwrite(pub.chan, sizeof(float), N_CHANS, pubOut);
+		for (long long k = pub.marksShown() - shownSeen - 1; pubOut && k >= 0 && k < MAX_MARKS; k--)
+			shownLog.push_back({ e.time(), pub.tex[(size_t)TEX_W * ROW_MARKS + k], pub.tex[(size_t)TEX_W * (ROW_MARKS + 1) + k], pub.tex[(size_t)TEX_W * (ROW_MARKS + 2) + k] });
+		shownSeen = pub.marksShown();
 		pos += n;
 		if (nextTap < taps.size() && pos >= (long)(taps[nextTap].first * rate))
 		{
@@ -141,6 +150,14 @@ int main(int argc, char** argv)
 	// big moments on a bar start: when known, the size each had when it first counted as big
 	fprintf(f, "],\"big_moments\":[");
 	for (size_t i = 0; i < t.moments.size(); i++) fprintf(f, "%s[%.9g,%.9g]", i ? "," : "", t.moments[i][0], t.moments[i][1]);
+	// the marks the operator shows, warnings' verdicts included: [when it sounded, when it was known, kind, size]
+	std::vector<std::array<double, 4>> marks = t.marks;
+	for (const Arm& a : t.arms) marks.push_back({ a.t1, a.judged, (double)a.result, a.landed });
+	fprintf(f, "],\"marks\":[");
+	for (size_t i = 0; i < marks.size(); i++) fprintf(f, "%s[%.9g,%.9g,%g,%.6g]", i ? "," : "", marks[i][0], marks[i][1], marks[i][2], marks[i][3]);
+	// with --publish: each mark as first shown, [engine time, its age then, kind, size]
+	fprintf(f, "],\"shown\":[");
+	for (size_t i = 0; i < shownLog.size(); i++) fprintf(f, "%s[%.9g,%.6g,%g,%.6g]", i ? "," : "", shownLog[i][0], shownLog[i][1], shownLog[i][2], shownLog[i][3]);
 	fprintf(f, "],");
 	if (traceOut)
 	{

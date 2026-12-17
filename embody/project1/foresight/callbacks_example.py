@@ -30,12 +30,13 @@ def onCancelled(info):
 	return
 
 def onMoment(info):
-	# a big moment on a bar start, warned or not: info['size']
+	# a big moment, warned or not: the music jumped high into its own range, or slammed back after a short break.
+	# info['size'], near 1 for the biggest of the song so far
 	return
 
 def onDrop(info):
-	# the low end (kick, bass) came back after four seconds or more without it: info['size'] is how long it was out,
-	# 0 to 1 over sixteen seconds
+	# the low end (kick, bass) came back after two bars or more without it, the rest of the music held up (and with no
+	# beat, the music jumped with it): info['size'] is how long it was out, 0 to 1 over sixteen seconds
 	return
 
 def onKick(info):

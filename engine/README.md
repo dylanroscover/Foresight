@@ -71,12 +71,42 @@ costs about 0.25 ms a frame.
 | `out_points` | The same events as points, each column an attribute, placed at (pan, lane, age) | POPs |
 | `out_main` | Eighteen of the channels: `beat beat_phase beat_in_bar bar phrase_bar bpm confidence energy level tension warning moment low_end drop kick snare hat bass` | Starting out |
 
-**Moments.** These do not use the bar or the phrase, only what is heard.
+**Moments (version 0.9.4).** These do not need the bar or the phrase, only what is heard. `moment` is one frame
+long, on a big moment, of two kinds:
+- An arrival: the energy (loudness and fullness together) of the last half bar jumps over the four bars before
+  it, by at least 3 dB and 2.25 times the song's usual jump, high into the song's range (its top from the last
+  minute, its floor from the song so far), from bars in its lower part, with body (the fullness rising at least
+  half as fast as the loudness: a riser or a boom is loud in one band and does not count), held for three
+  quarters of a beat. A big moment on a bar start (the older onset rule) where the jump begins lets it fire at
+  once and makes it larger; alone it no longer marks anything. One every eight seconds, unless a later one is
+  half as big again. Size: its rank among the arrivals of the last minute (the biggest is near 1), a quarter of
+  it from how large the jump is.
+- A re-entry: the music cuts out or thins right down (8 dB under the bars before, or 7 times the song's usual
+  jump, so strummed or plucked music's gaps do not count) and slams back within 0.4 s, for three quarters of a
+  beat. Size: 0.4 to 1, from how long (up to 4 s) and how deep the break was. At most one every 4 s.
+- With no beat to follow (confidence under 0.3) a beat counts as half a second. None in a song's first twenty
+  seconds, and its first twelve (a fade-in, or the crossfade from the song before) do not count toward its range
+  or usual jump; a silence of two seconds or more starts a new song's range. Live, songs often follow each other
+  with no silence: then the range's top and the ranks forget after a minute, so a louder song before does not
+  hold the next one down. The floor and the usual jump still keep the song so far, up to about six minutes.
+- The mark carries the time the moment began (its hardest hit), and shows from the later of that time and the
+  display time it is first known at. A mark shows at the moment it sounded when `Delay` is at least as long as
+  the listener took to be sure of it (a median 0.46 s on the test tracks; up to 1.5 s for the arrivals found);
+  with less it shows as soon as it is known, that much late, and new. `Big Moment Sensitivity` (0 to 1, default
+  0.5) moves what both kinds ask for: each 0.5 down doubles it, each 0.5 up halves it.
+- On the test tracks it finds 6 of 14 arrivals and 10 of 15 re-entries that a whole-file rule picks, with 26
+  marks no reference explains and none on the ambient and solo piano tracks; 0.9.1 found 3 and 2 with 406. Five
+  pairs of the test tracks joined by a 4 s crossfade, as in a DJ mix: the second track keeps every mark it has
+  alone but one in two pairs, with at most one more after its first 16 s. `notes.md` has the tables and what it
+  misses.
 - `low_end` is 1 while the low end (kick, bass) is in and 0 while it is out; `low_end_age` is the seconds since
-  that changed. Out is only known four seconds after the fact, and the age counts from the fact.
-- `drop` is one frame long, when the low end comes back after four seconds or more without it. Its value is
-  how long it was out, 0 to 1 over sixteen seconds. A break shorter than four seconds is not a drop, and on
-  music with no kick or bass line a low note after a pause reads as one (the solo piano test piece gets ten).
+  that changed. Out is only known two bars after the fact (two seconds with no beat), and the age counts from
+  the fact.
+- `drop` is one frame long, when the low end comes back after two bars or more without it (two seconds with no
+  beat) and the rest of the music does not fall away as it comes or in the 40 ms after (a riser or a boom ducks
+  it). With no beat to follow the music must also jump with it within half a second, so a low piano note after a
+  pause is no drop. Its value is how long it was out, 0 to 1 over sixteen seconds. It then stands for that
+  arrival: no big moment is marked beside it.
 - `energy` is how loud the music is, 0 to 1 against its usual loudest, eased over about a second.
 
 **Instruments (a trial, version 0.8.0).** A small trained model names each hit the listener finds: `kick`,
@@ -186,7 +216,7 @@ marks; `Exposure`; `Glow`; `Pixels`, not used here: the size follows `Resolution
 
 | File | What it is |
 |---|---|
-| `foresight_core.h` | The listener: beat, bar, phrase, hits, tension, warnings. Plain C++, no TouchDesigner code |
+| `foresight_core.h` | The listener: beat, bar, phrase, hits, tension, warnings, big moments. Plain C++, no TouchDesigner code |
 | `foresight_extras.h` | What the sound is: levels, spectrum, colour, notes, place, pump, and the history of all of it |
 | `foresight_inst.h` | Naming hits by instrument: the 40 bands the namer reads and its forward pass. Plain C++, no library |
 | `fs_namer.inc` | The namer's weights, written by `inst_export.py` in the lab folder. Trained on mixes made by a generator and on drum recordings from the Expanded Groove MIDI Dataset (Callender, Hawthorne and Engel, Google; CC BY 4.0; https://zenodo.org/record/4300943) |
@@ -236,6 +266,18 @@ environment. From there:
   moment and whether one landed (`tracks_moments.tsv`): where to look when you listen.
 - `torch-env\Scripts\python.exe scripts\engine_moments.py` checks the low end, the drop and the energy on the
   made-up songs, and lists the drops it reports on the real tracks.
+- The big moments (versions 0.9.2 to 0.9.4), with TouchDesigner's Python (numpy and ffmpeg, nothing else):
+  `scripts\moments_reference.py` makes the reference moments from the whole files (`moments_study\reference.json`),
+  `scripts\moments_score.py <fs_cli.exe> <label>` scores a build against them (`moments_study\score_<label>.tsv`),
+  `scripts\moments_pictures.py marks_<label>.json ...` draws a picture per track (`moments_study\pictures`),
+  `scripts\moments_checks.py <fs_cli.exe>` checks block sizes, a new song after a silence, songs joined with no
+  silence, when a mark first shows (with and without `Delay`) and the sensitivity,
+  `scripts\moments_mix.py <fs_cli.exe>` lists a second track's marks alone and after another with no silence,
+  `scripts\moments_delay.py <label>` takes apart how late the found big moments were known,
+  `scripts\moments_shift.py <fs_cli.exe> <track> <samples> ...` starts a track a few samples late,
+  `scripts\moments_gates.py <fs_cli.exe> <script> ...` runs the gates above against another build than this
+  checkout's, and `scripts\moments_list.py <label>` lists a run's marks beside the reference.
+  `scripts\moments_proto.py` is the Python trial the first rule was shaped in.
 - `torch-env\Scripts\python.exe scripts\proto_inst.py show` is the prototype for naming hits by instrument (a kick
   learned per track), scored against tracks whose parts exist separately (`scripts\stems_fetch.py` fetches
   them). Not in the engine: see `notes.md`.

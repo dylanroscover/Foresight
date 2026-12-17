@@ -12,10 +12,13 @@ static const double SPEC_DB = 40.0;    // the spectrum's 0 to 1 covers this many
 static const int HIST = 768;           // slow frames of history kept: 17.8 s at 44,100 hz
 static const int AHEAD = 3;            // a hit is stamped up to this many slow frames past the newest one
 // moments. the low end (kick, bass) is in while strong low frames keep coming, and out once none has come for
-// LOW_HOLD seconds (a kick once a bar at 70 bpm comes every 3.4 s). a strong low frame: the low band at LOW_STRONG
-// of its usual loudest, holding LOW_SHARE of the power
-static const double LOW_STRONG = 0.4, LOW_SHARE = 0.1, LOW_HOLD = 4.0;
+// LOW_BARS bars of the beat, or LOW_HOLD seconds while there is no beat (the clock's confidence under BEAT_SURE).
+// a strong low frame: the low band at LOW_STRONG of its usual loudest, holding LOW_SHARE of the power
+static const double LOW_STRONG = 0.4, LOW_SHARE = 0.1, LOW_BARS = 2.0, LOW_HOLD = 2.0;
+static const double BEAT_SURE = 0.3;   // the clock's confidence from which there counts as a beat to follow
 static const double DROP_FULL = 16.0;  // a drop is as big as the low end was long out, full at this many seconds
+static const double DROP_DUCK = 6.0;   // db the bands above the low end may fall, against their last second, as it comes back
+static const double DROP_LOOK = 0.04;  // seconds they are watched for that before the drop counts (two frames): a riser ducks them within that
 static const double RESTART = 2.0;     // a silence this long is the music stopping, not a gap in it
 
 // rows of the history, one value per slow frame. the spectrum's NB rows follow them
@@ -49,6 +52,7 @@ struct Extras
 	std::deque<LowChange> lowLog;      // its last changes
 	std::deque<Drop> drops;            // the last times it came back
 	long long dropCount = 0;           // how many times so far
+	double dropAt = -1;                // it came back here and waits (until dropBy at most) to be told it is a drop (-1: nothing waits)
 	float spectrum[NB] = {};    // 0 to 1 over 40 db, 1 at the loudest band this music has been reaching
 	bool sound = false;
 	double silence = 0;         // seconds without sound
@@ -91,6 +95,8 @@ struct Extras
 		lowIn = false;
 		lowLog.clear(); drops.clear();
 		dropCount = 0;
+		dropAt = -1;
+		upperRef = 0;
 		lastLow = sinceLow = playing = quiet = 0;
 		note = bassNote = -1;
 		sound = false;
@@ -113,9 +119,10 @@ struct Extras
 
 	// one slow frame. p2048: the 93 ms window's power per bin (1025). p4096: the 186 ms window's (2049), or null
 	// in the first frames. mr, mi and sr, si: the 93 ms spectrum of the middle (l + r) / 2 and of the side (l - r) / 2,
-	// si null when the sound came in on one channel. phase: 0..1 through the beat, or -1 with no beat yet
+	// si null when the sound came in on one channel. phase: 0..1 through the beat, or -1 with no beat yet; period: seconds a beat.
+	// jump: the music is jumping to a high part of its own range (foresight_core.h), which a drop with no beat needs
 	void slow(const SlowRow& r, const float* p2048, const float* p4096, const double* mr, const double* mi, const double* sr, const double* si,
-		const int* bandLo, const int* bandHi, double phase, double tension, double density, bool warning, double confidence)
+		const int* bandLo, const int* bandHi, double phase, double period, double tension, double density, bool warning, double confidence, bool jump)
 	{
 		const double unit2 = 1.5 * 512.0 * 512.0, unit4 = 1.5 * 1024.0 * 1024.0;      // a sine of amplitude 1 reads 1
 		const double amp[5] = { sqrt(r.total / unit2), sqrt(r.band[0] / unit2), sqrt(r.band[1] / unit2), sqrt(r.band[2] / unit2), sqrt(r.band[3] / unit2) };
@@ -129,14 +136,30 @@ struct Extras
 		// how long the music has been going since it last stopped: a short gap before a drop does not stop it
 		if (sound) { playing += 1.0 / SFPS; quiet = 0; }
 		else if ((quiet += 1.0 / SFPS) >= RESTART) playing = 0;
+		const bool beat = phase >= 0 && confidence >= BEAT_SURE;
+		const double fl = pow(NOISE_FLOOR * 2048 / 4, 2);
+		const double upper = (10 * log10(r.band[1] + fl) + 10 * log10(r.band[2] + fl) + 10 * log10(r.band[3] + fl)) / 3;
+		const double hold = beat ? LOW_BARS * 4 * period : LOW_HOLD;
+		// the low end came back after the music had gone on without it: a drop, once DROP_LOOK has passed without the rest of
+		// the music falling away (a riser or a boom ducks the rest; a drop does not). with no beat to follow, a low note
+		// after a pause is no drop: there the music must also jump with it, within half a second
+		if (dropAt >= 0 && upper < dropRef - DROP_DUCK) dropAt = -1;
+		else if (dropAt >= 0 && t - dropAt >= DROP_LOOK && (dropBeat || jump)) { drops.push_back({ dropAt, dropSize }); dropCount++; dropAt = -1; }
+		else if (dropAt >= 0 && t > dropBy) dropAt = -1;
 		if (sound && level[1] >= LOW_STRONG && r.band[0] >= LOW_SHARE * r.total)
 		{
 			if (!lowIn)
 			{
 				lowIn = true;
 				lowLog.push_back({ t, true });
-				// it came back after the music had gone on without it: a drop
-				if (sinceLow >= LOW_HOLD && playing >= LOW_HOLD) { drops.push_back({ t, std::min(std::min(sinceLow, playing) / DROP_FULL, 1.0) }); dropCount++; }
+				if (sinceLow >= hold && playing >= hold && upper >= upperRef - DROP_DUCK)
+				{
+					dropAt = t;
+					dropSize = std::min(std::min(sinceLow, playing) / DROP_FULL, 1.0);
+					dropRef = upperRef;
+					dropBeat = beat;
+					dropBy = t + std::max(beat ? period : 0.5, DROP_LOOK);
+				}
 			}
 			lastLow = t;
 			sinceLow = 0;
@@ -144,7 +167,7 @@ struct Extras
 		else
 		{
 			sinceLow += 1.0 / SFPS;
-			if (lowIn && sinceLow > LOW_HOLD)
+			if (lowIn && sinceLow > hold)
 			{
 				// known only now: it went out when the last strong frame passed, and the history says so from there
 				lowIn = false;
@@ -152,6 +175,7 @@ struct Extras
 				for (long long c = column(lastLow) + 1; c < n; c++) at(H_LOW_END, c) = 0;
 			}
 		}
+		upperRef += (upper - upperRef) / SFPS;      // the bands above the low end, eased over about a second
 		while (lowLog.size() > 16) lowLog.pop_front();
 		while (drops.size() > 16) drops.pop_front();
 
@@ -291,6 +315,8 @@ private:
 	double pumpBin[8];
 	int pumpSeen[8];
 	double lastLow = 0, sinceLow = 0;      // when the last strong low frame came, and the seconds since
+	double dropSize = 0, dropBy = 0, dropRef = 0, upperRef = 0;      // a waiting drop's size, deadline and bands' level before; the bands above the low end, db, eased
+	bool dropBeat = false;                 // a waiting drop came with a beat to follow
 	double playing = 0, quiet = 0;         // seconds of sound since the music last stopped, and of the silence running now
 };
 

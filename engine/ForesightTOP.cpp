@@ -68,6 +68,7 @@ public:
 				engine->armTension = in->getParDouble("Armtension");
 				engine->armBeats = in->getParDouble("Armbeats");
 				engine->armSure = in->getParDouble("Armsure");
+				engine->sensitivity = in->getParDouble("Sensitivity");
 				engine->clearNew();
 				const auto t0 = std::chrono::steady_clock::now();
 				engine->push(c->getChannelData(0), c->numChannels > 1 ? c->getChannelData(1) : nullptr, c->numSamples);
@@ -151,6 +152,7 @@ public:
 		number(m, "Armtension", "Warn Above Tension", "Moments", foresight::ARM_TENSION, 0.0, 1.0, "Tension above which a coming phrase start gets a warning.");
 		number(m, "Armbeats", "Warn Within Beats", "Moments", foresight::ARM_BEATS, 1.0, 16.0, "How many beats before a phrase start a warning may begin.");
 		number(m, "Armsure", "Warn When Sure", "Moments", 0.3, 0.0, 1.0, "No warning while the clock's confidence is under this. 0 warns even on music with no beat.");
+		number(m, "Sensitivity", "Big Moment Sensitivity", "Moments", 0.5, 0.0, 1.0, "How readily a jump in energy, or the music slamming back after a short break, counts as a big moment, and how readily a drop with no beat gets through. 0.5 is the tuned middle; each 0.5 down asks for twice as much, each 0.5 up for half.");
 	}
 
 	void pulsePressed(const char* name, void*) override

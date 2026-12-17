@@ -31,6 +31,39 @@ static const double ARM_TENSION = 0.6;     // tension over this, within ARM_BEAT
 static const int ARM_BEATS = 4;
 static const double SURE_AT = 0.8;         // the last seconds repeating this well at the beat reads as a confidence of 1; SALIENCE_MIN reads as 0
 static const double CONFIRM_WAIT = 0.15;   // a low hit is known up to about 60 ms late; wait this long before judging a landing
+// big moments from an energy jump (not in the python version; notes.md, 2026-12-16). energy: the mean of loudness and
+// fullness (the mean of the four bands' levels), in db. the last half bar's energy against the median of the four bars
+// before it, judged against the song's range (its top from the last minute). with no beat to follow, a beat counts as
+// half a second
+static const double JUMP_NOW = 2.0;        // beats of energy judged against the bars before (half a bar: evens out the swing from beat to beat)
+static const double JUMP_DB = 3.0;         // that at least this many db over the bars before
+static const double JUMP_USUAL = 2.25;     // and at least this many times the song's usual jump (the 75th percentile of its size so far)
+static const double JUMP_HIGH = 0.5;       // and at least this far up the song's range: from its floor (the 10th percentile of those energies
+                                           // since the song began, up to the last 16384 frames: about six minutes) to its top (their 98th
+                                           // percentile over the last JUMP_MEMORY)
+static const double JUMP_FROM = 0.6;       // from bars no higher than this in that range, or in the span up to the new level when it tops the range:
+                                           // an arrival, not a swell in a part already full
+static const double JUMP_HOLD = 0.75;      // beats it must hold before it counts, unless a big moment on a bar start comes with it
+static const double JUMP_BONUS = 0.25;     // that bar start's size, times this, is added to the jump's
+static const double JUMP_FULL = 3.0;       // a jump this many times the least that counts is as big as jumps get
+static const double JUMP_REST = 8.0;       // seconds after a big moment before the next can come, unless it is JUMP_BIGGER
+static const double JUMP_SONG = 20.0;      // seconds of a song before its first big moment: its range needs that long to mean something
+static const double JUMP_MEMORY = 60.0;    // seconds the range's top and the ranks remember: live, songs follow each other with no silence,
+                                           // and a louder song before would hold the top up
+static const double RANGE_MIN = 6.0;       // db the range spans at least, so a steady minute does not shrink it to nothing
+static const double JUMP_SETTLE = 12.0;    // seconds into a song before its range and usual jump are gathered: not its fade-in or a crossfade
+static const double JUMP_BODY = 0.5;       // the fullness must rise at least this much as fast as the loudness: an arrival has body, a riser has not
+static const double JUMP_BIGGER = 1.5;     // within JUMP_REST, an arrival this many times bigger than the last marks too
+// the music back after a short break (2026-12-16, round 2): the last quarter second fell under the bars before it by
+// BREAK_DB or BREAK_USUAL times the song's usual jump, from high in its range, and came back
+static const double BREAK_DB = 8.0;        // db under the bars before, at least
+static const double BREAK_USUAL = 7.0;     // and this many times the usual jump: in music that moves a lot (strummed, plucked) a gap is no break
+static const double BREAK_BACK = 3.0;      // back within this many db of it
+static const double BREAK_RISE = 0.4;      // seconds from half that depth to all of it, and back: a cut and a slam, not a fade and a swell
+static const double BREAK_MIN = 0.2, BREAK_MAX = 6.0;   // seconds the break lasted; longer is a breakdown, for the jump
+static const double BREAK_HOLD = 0.75;     // beats it must stay back: the music returned, not one strum
+static const double BREAK_REST = 4.0;      // seconds after any big moment or drop before one of these
+static const double BREAK_FULL = 4.0;      // seconds of break that make the size as large as length makes it
 
 // scipy.signal.resample_poly(x, 1, 2): firwin(41, 0.5, kaiser 5.0). first 21 taps, the rest mirror them
 static const double DECIMATE_TAPS[21] = {
@@ -117,7 +150,7 @@ struct FFT
 // inst: the namer's answers, 0 to 1, for kick, snare, hat and bass; named: when it gave them (0: not yet).
 // g16: its sixteenth, counted on from the first beat (four to a beat; -1 while there is no beat)
 struct Hit { double time, known; int lane; double strength, size; long long bar; int step; double novelty; double pan, length; long long id; int open; float inst[4]; double named; long long g16; };
-struct Moment { double time, known, size; };   // a big moment on a bar start: when it sounded, when it first counted as big
+struct Moment { double time, known, size; };   // a big moment (an energy jump, or one on a bar start): when it sounded, when it was known
 struct Beat { double time, decided, period; long long n; int d, beat; long long bar; int phraseBar; double contrast; };
 // a warning that a big moment is due on the next phrase start. result: 0 open, 1 confirmed, 2 cancelled
 struct Arm { double t0, t1, judged, landed; long long target; int result; };
@@ -265,7 +298,8 @@ struct Trace   // filled only when Engine::keep is set: the comparison against t
 	std::vector<Hit> hits;
 	std::vector<std::array<double, 3>> tempo;   // now, coarse bpm, salience
 	std::vector<Arm> arms;
-	std::vector<std::array<double, 2>> moments;   // when known, size
+	std::vector<std::array<double, 2>> moments;   // big moments on a bar start: when known, size
+	std::vector<std::array<double, 4>> marks;     // big moments and drops as published: when it sounded, when known, kind (0 or 3), size
 	std::vector<float> bands;                      // the namer's bands, frame after frame, when Engine::keepBands is set
 };
 
@@ -279,16 +313,17 @@ public:
 	std::vector<Hit> newHits;      // what became known since clearNew()
 	std::vector<Beat> newBeats;
 	std::vector<Arm> newArms;      // warnings judged
-	std::vector<double> newMoments;   // big moments on a bar start: the size each had when it first counted as big
+	std::vector<double> newMoments;   // big moments on a bar start: the size each had when it first counted as big (not published)
 	// beside the port: what the sound is, and the last of everything for whoever publishes it
 	Extras extras;
 	std::deque<Hit> events;           // the last 256 hits, in the order they became known
 	std::deque<Beat> beats;           // the last 64 beats
 	std::deque<Arm> armLog;           // the last 16 warnings, open ones included
-	std::deque<Moment> momentLog;     // the last 16 big moments
+	std::deque<Moment> momentLog;     // the last 16 big moments (energy jumps)
 	double armTension = ARM_TENSION;  // tension over this, within armBeats of the expected phrase start, warns
 	double armBeats = ARM_BEATS;
 	double armSure = 0.3;             // no warning while the clock's confidence is under this (not in the python version)
+	double sensitivity = 0.5;         // big moments: 0 the fewest, 1 the most. each step of 0.5 halves or doubles the jump asked for
 
 	explicit Engine(double inputRate)
 		: inRate(inputRate), SR(inputRate / 2.0), FPS(SR / OHOP), SFPS(SR / HOP),
@@ -364,6 +399,7 @@ public:
 		cLow.clear(); cLoud.clear(); cCent.clear(); low2Hist.clear(); loudNow.clear(); centNow.clear(); densNow.clear();
 		cLow.push(0.0); cLoud.push(0.0); cCent.push(0.0);
 		acc = 0; since = 1000000000; tensionNow = 0;
+		clearJump(); dropsSeen = 0;
 		clearNew();
 		trace = Trace();
 	}
@@ -620,11 +656,17 @@ private:
 		{
 			tensionFrame();
 			arm(now);
+			jumpFrame();
 			// the slow frame's own moment is the middle of its window: where in the beat that was
 			const double ct = extras.columnTime(extras.n), x = haveBeat ? (ct - last.time) / last.period : 0.0;
 			extras.slow(slowRows.at(nSlow - 1), slowP2.data(), nSlow > 4 ? slowP4.data() : nullptr, slowMr.data(), slowMi.data(),
-				fft2048.re.data(), stereo ? fft2048.im.data() : nullptr, slowLo, slowHi, haveBeat ? x - floor(x) : -1.0,
-				tensionNow, densityNow, !arms.empty(), beatSure);
+				fft2048.re.data(), stereo ? fft2048.im.data() : nullptr, slowLo, slowHi, haveBeat ? x - floor(x) : -1.0, haveBeat ? last.period : 0.0,
+				tensionNow, densityNow, !arms.empty(), beatSure, jumpPass);
+			if (extras.dropCount > dropsSeen)
+			{
+				dropsSeen = extras.dropCount;
+				if (keep) trace.marks.push_back({ extras.drops.back().time, time(), 3.0, extras.drops.back().size });
+			}
 		}
 	}
 
@@ -1067,10 +1109,9 @@ private:
 			{
 				releasePending = true;
 				newMoments.push_back(nowSize);
-				momentLog.push_back({ h.time, h.known, nowSize });
-				nMoments++;
-				if (momentLog.size() > 16) momentLog.pop_front();
-				extras.mark(H_MOMENT, h.time, (float)nowSize);
+				// no longer published alone: it gives an energy jump that comes with it its time and a larger size
+				barStarts.push_back({ h.time, h.known, nowSize });
+				if (barStarts.size() > 8) barStarts.pop_front();
 				if (keep) trace.moments.push_back({ h.known, nowSize });
 			}
 			if (moments.size() > 256) moments.erase(moments.begin(), moments.lower_bound(g - 64));
@@ -1121,6 +1162,181 @@ private:
 			if (keep) trace.arms.push_back(a);
 			arms.erase(arms.begin() + k);
 		}
+	}
+
+	// ---- big moments, once per slow frame (beside the port): an energy jump, or the music back after a short break
+	void clearJump()
+	{
+		jumpPow.clear(); fullPow.clear(); jumpLevel.clear(); jumpFull.clear(); jumpSeen.clear(); jumpSize.clear();
+		jumpZ.clear(); barStarts.clear();
+		jumpFrom = jumpFirst = -1;
+		jumpLo = jumpHi = jumpUsual = 0;
+		jumpLast = -1e9; lastZ = 0;
+		breakAt = -1;
+		jumpPass = false;
+	}
+
+	// the p-th fraction of the last n values of a series
+	double quantile(const Hist<float>& h, long long n, double p)
+	{
+		n = std::min(n, std::min(h.n, (long long)h.v.size()));
+		jumpScratch.resize((size_t)n);
+		for (long long j = 0; j < n; j++) jumpScratch[(size_t)j] = h.at(h.n - n + j);
+		const size_t k = (size_t)(p * (double)(n - 1));
+		std::nth_element(jumpScratch.begin(), jumpScratch.begin() + k, jumpScratch.end());
+		return jumpScratch[k];
+	}
+
+	// the median of values a up to b of a series
+	double median(const Hist<float>& h, long long a, long long b)
+	{
+		jumpScratch.resize((size_t)(b - a));
+		for (long long j = a; j < b; j++) jumpScratch[(size_t)(j - a)] = h.at(j);
+		std::nth_element(jumpScratch.begin(), jumpScratch.begin() + jumpScratch.size() / 2, jumpScratch.end());
+		return jumpScratch[jumpScratch.size() / 2];
+	}
+
+	// the power mean, in db, of the last n values of a series of powers
+	static double powerMean(const Hist<double>& h, long long n)
+	{
+		double p = 0;
+		for (long long j = 0; j < n; j++) p += h.at(h.n - 1 - j);
+		return 10 * log10(p / (double)n);
+	}
+
+	// the hardest hit known from a to b, or a when there is none
+	double hardestHit(double a, double b) const
+	{
+		double when = a, top = -1;
+		for (const Hit& h : events) if (h.time >= a && h.time <= b && h.strength > top) { top = h.strength; when = h.time; }
+		return when;
+	}
+
+	void addMoment(double when, double t, double size)
+	{
+		momentLog.push_back({ when, t, size });
+		if (momentLog.size() > 16) momentLog.pop_front();
+		nMoments++;
+		extras.mark(H_MOMENT, when, (float)size);
+		if (keep) trace.marks.push_back({ when, t, 0.0, size });
+	}
+
+	// a drop marks the arrival from 'since' on already, or waits to be told the music jumped with it
+	bool dropped(double since) const
+	{
+		return extras.dropAt >= since || (extras.dropCount && extras.drops.back().time >= since);
+	}
+
+	void jumpFrame()
+	{
+		const long long i = nSlow - 1;
+		const double t = time();
+		jumpPass = false;
+		// a new song after a silence starts its own range
+		if (extras.silence >= RESTART) { if (jumpFrom >= 0) clearJump(); return; }
+		if (jumpFrom < 0) jumpFrom = i;
+		const SlowRow& r = slowRows.at(i);
+		const double fl = pow(NOISE_FLOOR * 2048 / 4, 2);      // as in beatFeature: a silent frame is the floor, not -90 db
+		double full = 0;
+		for (int b = 0; b < 4; b++) full += 10 * log10(r.band[b] + fl) / 4;
+		jumpPow.push(pow(10.0, 0.05 * (10 * log10(r.total + fl) + full)));
+		fullPow.push(pow(10.0, 0.1 * full));
+		// energy as a power mean, so its hits speak for it and the gaps between them do not pull it down: over the last
+		// half bar, which evens out the swing from beat to beat, and over a quarter second, to see a break
+		const bool sure = haveBeat && beatSure >= BEAT_SURE;
+		const double beat = sure ? last.period : 0.5;
+		const long long n = i - jumpFrom + 1;      // frames of this song so far; jumpLevel.at(s) is the level of its frame s
+		const long long nS = std::min(n, std::max<long long>(1, llround(JUMP_NOW * beat * SFPS))), nL = llround(16 * beat * SFPS);
+		const double level = powerMean(jumpPow, nS), quarter = powerMean(jumpPow, std::min(n, llround(0.25 * SFPS)));
+		jumpLevel.push((float)level);
+		jumpFull.push((float)powerMean(fullPow, nS));
+		// against the median of the four bars before
+		const long long b0 = std::max<long long>(0, n - nS - nL), b1 = n - nS;
+		if (b1 - b0 < nL / 2) return;
+		const double before = median(jumpLevel, b0, b1), jump = level - before;
+		const double fullBefore = median(jumpFull, b0, b1), body = jumpFull.at(n - 1) - fullBefore;
+		// the song's range and its usual jump, gathered from JUMP_SETTLE into the song (not its fade-in or a crossfade), read
+		// again once a second. the top forgets after JUMP_MEMORY; the floor and the usual jump keep the song so far
+		if (t - (jumpFrom * HOP + 2048) / SR >= JUMP_SETTLE) { jumpSeen.push((float)level); jumpSize.push((float)fabs(jump)); }
+		if (jumpSize.n && (jumpSize.n == 1 || n % (long long)SFPS == 0))
+		{
+			jumpHi = quantile(jumpSeen, llround(JUMP_MEMORY * SFPS), 0.98);
+			jumpLo = std::min(quantile(jumpSeen, jumpSeen.n, 0.10), jumpHi - RANGE_MIN);
+			jumpUsual = quantile(jumpSize, jumpSize.n, 0.75);
+		}
+		// the bars before, judged against the song's range or the new level when that tops it: early in a song the range is short
+		const double range = std::max(jumpHi - jumpLo, 1e-6), high = (level - jumpLo) / range, from = (before - jumpLo) / std::max(range, level - jumpLo);
+		const double f = pow(2.0, 1.0 - 2.0 * sensitivity);
+		// jumping high in the song's range: a drop with no beat to follow needs this much
+		jumpPass = jump >= f * JUMP_DB && jump >= f * JUMP_USUAL * jumpUsual && high >= JUMP_HIGH;
+		if (t - (jumpFrom * HOP + 2048) / SR < JUMP_SONG) return;
+
+		// the music back after a short break: it cut out (the last quarter second fell under the music before by BREAK_DB or
+		// BREAK_USUAL times the song's usual jump, within BREAK_RISE of falling half that far), from high in the song's range, and slammed
+		// back (within BREAK_BACK of it, within BREAK_RISE of being half that deep) for BREAK_HOLD beats. the break counts from
+		// where it was half that deep, BREAK_MIN to BREAK_MAX long. the music before: the median of the bars before, which
+		// a strummed or plucked part's peaks do not lift; high in the range is judged on it or the last half bar
+		const double deep = std::max(BREAK_DB, BREAK_USUAL * jumpUsual) * f;
+		if (breakAt < 0)
+		{
+			if (quarter < before - 0.5 * deep && (std::max(before, level) - jumpLo) / range >= JUMP_HIGH) { breakAt = breakDeep = t; breakRef = before; breakLow = quarter; breakCut = -1; backAt = -1; }
+		}
+		else
+		{
+			breakLow = std::min(breakLow, quarter);
+			if (breakCut < 0 && quarter < breakRef - deep) breakCut = t;
+			if (quarter <= breakRef - 0.5 * deep) { breakDeep = t; backAt = -1; }
+			else if (quarter >= breakRef - BREAK_BACK) { if (backAt < 0) backAt = t; }
+			else backAt = -1;
+			if (breakCut < 0 ? t - breakAt > BREAK_RISE : breakCut - breakAt > BREAK_RISE) breakAt = -1;    // it faded: not a cut
+			else if (backAt >= 0 && backAt - breakDeep > BREAK_RISE) breakAt = -1;          // it swelled back: not a slam
+			else if ((backAt < 0 ? t : backAt) - breakAt > BREAK_MAX) breakAt = -1;         // a breakdown: the jump's business
+			else if (backAt >= 0 && t - backAt >= BREAK_HOLD * beat)
+			{
+				const double len = backAt - breakAt, at = breakAt;
+				breakAt = -1;
+				if (len >= BREAK_MIN && t - jumpLast >= BREAK_REST && !dropped(at))
+				{
+					jumpLast = t;
+					lastZ = 1;      // a jump right after it must be clearly bigger than the least that counts
+					// as big as the break was long and deep
+					addMoment(hardestHit(backAt - 0.15, backAt + 0.15), t, std::min(1.0, 0.4 + 0.3 * std::min(1.0, len / BREAK_FULL) + 0.3 * std::min(1.0, (breakRef - breakLow) / (3 * BREAK_DB))));
+				}
+			}
+		}
+
+		// an arrival: the jump with body (the fullness rising at least JUMP_BODY as much as the loudness), from bars no
+		// higher than JUMP_FROM in the range. a riser or a boom is loud in one band; an arrival fills them
+		if (!jumpPass || body < JUMP_BODY * (2 * jump - body) || from > JUMP_FROM) { jumpFirst = -1; return; }
+		if (jumpFirst < 0) jumpFirst = i;
+		const double t1 = (jumpFirst * HOP + 2048) / SR;
+		const double z = jump / std::max(f * JUMP_USUAL * jumpUsual, f * JUMP_DB);
+		// one arrival, one mark: the frames passing must have begun after the last mark, and a while after it unless this
+		// is a clearly bigger arrival (a riser taken for one, then the drop)
+		if (t1 <= jumpLast || (t1 - jumpLast < JUMP_REST && z < JUMP_BIGGER * lastZ)) return;
+		// where it began: back from its first passing frame while the fullness there still stood well over the bars before
+		const double firstBody = jumpFull.at(jumpFirst - jumpFrom) - fullBefore;
+		long long j = jumpFirst;
+		while (j > std::max(jumpFrom + 1, jumpFirst - nL / 2) && jumpFull.at(j - 1 - jumpFrom) - fullBefore > 0.25 * firstBody) j--;
+		const double rise = ((j - 1) * HOP + 2048) / SR;
+		// a big moment on a bar start where it began fires it at once; else it must hold
+		const Moment* bar = nullptr;
+		for (const Moment& bs : barStarts) if (bs.time >= rise - 0.5 * beat && bs.time <= t1 + 0.5 * beat && (!bar || bs.size > bar->size)) bar = &bs;
+		if (!bar && (double)(i - jumpFirst) < JUMP_HOLD * beat * SFPS) return;
+		if (extras.dropAt >= rise - beat) return;
+		jumpLast = t;
+		lastZ = z;
+		if (dropped(rise - beat)) return;
+		// its time: the hardest hit from where it began to where it first passed, or that bar start when it is close by
+		double when = hardestHit(rise - 0.05, t1);
+		if (bar && fabs(bar->time - when) <= 0.25 * beat) when = bar->time;
+		// its size: its rank among the big moments of the last JUMP_MEMORY (the biggest is 1), a quarter of it from how far over what counts
+		while (!jumpZ.empty() && jumpZ.front()[0] < t - JUMP_MEMORY) jumpZ.pop_front();
+		double below = 1;
+		for (const auto& x : jumpZ) if (x[1] <= z) below++;
+		const double size = std::min(1.0, below / (double)(jumpZ.size() + 1) * (0.75 + 0.25 * std::min(1.0, (z - 1) / (JUMP_FULL - 1))) + (bar ? JUMP_BONUS * bar->size : 0.0));
+		jumpZ.push_back({ t, z });
+		addMoment(when, t, size);
 	}
 
 	// ---- tension: see mix_signals in demo_analyze.py and tension_live in demo_live.py
@@ -1226,6 +1442,18 @@ private:
 	Hist<double> cLow, cLoud, cCent, low2Hist, loudNow, centNow, densNow;
 	double acc = 0, tensionNow = 0;
 	long long since = 1000000000;
+	// big moments from an energy jump, per slow frame of the song playing now
+	Hist<double> jumpPow = Hist<double>(1024), fullPow = Hist<double>(1024);      // its energy and its fullness, as power
+	Hist<float> jumpLevel = Hist<float>(1024), jumpFull = Hist<float>(1024);     // the same over the last half bar, db
+	Hist<float> jumpSeen = Hist<float>(16384);        // that energy, from JUMP_SETTLE into the song: up to about six minutes
+	Hist<float> jumpSize = Hist<float>(16384);        // how far it stood off the bars before, db
+	std::vector<float> jumpScratch;
+	std::deque<Moment> barStarts;                     // the last big moments on a bar start (the onset rule)
+	std::deque<std::array<double, 2>> jumpZ;          // the recent jumps that marked: when, and the jump over what counts
+	long long jumpFrom = -1, jumpFirst = -1, dropsSeen = 0;      // the song's first slow frame; the first of the frames passing now
+	double jumpLo = 0, jumpHi = 0, jumpUsual = 0, jumpLast = -1e9, lastZ = 0;
+	double breakAt = -1, breakCut = -1, breakDeep = 0, breakRef = 0, breakLow = 0, backAt = -1;   // a break: since, fully deep since, last half deep, the music before, its lowest, back since
+	bool jumpPass = false;                            // this frame jumps high in the song's range (the first three tests): a drop with no beat needs it
 };
 
 }  // namespace foresight
