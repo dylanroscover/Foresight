@@ -99,7 +99,9 @@ hangs there and is drawn back in. The camera works in shots (orbit, wide, close 
 telephoto, top down, drone, low, dolly, zoom), cut on the song's key moments.
 
 **Medusa Choir** is scene V of a five-scene piece; its `Scene` parameter picks the others, Medusa, Nacre, Vigil and
-Vespers. Its Choir scene draws about 1.44 million points and needs a strong GPU.
+Vespers. Its Choir scene draws about 1.44 million points and needs a strong GPU. In the Choir scene the camera works
+in shots as in Golden Kubricks and floats all the while, as if suspended in water; a third of the shot changes travel
+to the new shot, speeding up and slowing down gradually, instead of cutting. `Camera Shots` off keeps the composed view.
 
 <sub>Music: "Keep The Party Rocking" by Platinum Butterfly (F_Fact), built on "Power Music" by Donnie Ozone,
 <a href="http://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, from <a href="https://ccmixter.org/files/F_Fact/46526">ccMixter</a>.</sub>

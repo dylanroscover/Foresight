@@ -1,6 +1,6 @@
 format: tdxn
 version: '2.2'
-build: 43
+build: 44
 generator: Embody/6.3.16
 td_build: 099.2025.33550
 network_path: /project1/visuals
@@ -238,6 +238,11 @@ operators:
       clampMin: true
       clampMax: true
       help: Amount of additional parallax and movement around the subject.
+    - name: Shots
+      style: Toggle
+      label: Camera Shots
+      default: true
+      help: 'Choir only. The camera works in shots like Golden Kubricks: it cuts on phrase starts, half way through a phrase and when a big moment lands, and a third of the changes travel to the new shot instead of cutting. It floats slowly the whole time. Off keeps the composed still view.'
     - name: Exposure
       style: Float
       label: Exposure (EV)
@@ -357,9 +362,15 @@ operators:
   - name: cam_macro
     type: cameraCOMP
     parameters:
-      tz: 4.8
+      rord: zxy
+      tx: =parent.Noctiluca.op('script_camera')['tx'] if parent.Noctiluca.par.Scene.eval() == 'choir' and parent.Noctiluca.par.Shots.eval() else 0
+      ty: =parent.Noctiluca.op('script_camera')['ty'] if parent.Noctiluca.par.Scene.eval() == 'choir' and parent.Noctiluca.par.Shots.eval() else 0
+      tz: =parent.Noctiluca.op('script_camera')['tz'] if parent.Noctiluca.par.Scene.eval() == 'choir' and parent.Noctiluca.par.Shots.eval() else 4.8
+      rx: =parent.Noctiluca.op('script_camera')['rx'] if parent.Noctiluca.par.Scene.eval() == 'choir' and parent.Noctiluca.par.Shots.eval() else 0
+      ry: =parent.Noctiluca.op('script_camera')['ry'] if parent.Noctiluca.par.Scene.eval() == 'choir' and parent.Noctiluca.par.Shots.eval() else 0
+      rz: =parent.Noctiluca.op('script_camera')['rz'] if parent.Noctiluca.par.Scene.eval() == 'choir' and parent.Noctiluca.par.Shots.eval() else 0
       viewanglemethod: ='vertfov' if parent.Noctiluca.par.Scene == 'choir' else 'horzfov'
-      fov: 47
+      fov: =parent.Noctiluca.op('script_camera')['fov'] if parent.Noctiluca.par.Scene.eval() == 'choir' and parent.Noctiluca.par.Shots.eval() else 47
       enableexternaltox: false
     position: [0, 400]
     children:
@@ -608,7 +619,7 @@ operators:
       - name: uStage
         valuex: =-1 if parent.Noctiluca.par.Scene.eval() == 'choir' else op('dissolve').module.timebase(absTime.seconds)
         valuey: =parent.Noctiluca.par.Camera
-        valuez: =(parent.Noctiluca.par.Choirsize.eval() if parent.Noctiluca.par.Scene.eval() == 'choir' else parent.Noctiluca.par.Resolutionh.eval()) / 720
+        valuez: =(parent.Noctiluca.par.Choirsize.eval() * (op('script_camera')['zoom'] if parent.Noctiluca.par.Shots.eval() else 1) if parent.Noctiluca.par.Scene.eval() == 'choir' else parent.Noctiluca.par.Resolutionh.eval()) / 720
         valuew: =524288 / max(1, op('geo_medusa/points').par.numpoints.eval())
     position: [-400, 0]
   - name: glsl_vespers
@@ -664,6 +675,23 @@ operators:
     - glsl_nacre
     - glsl_vigil
     - glsl_vespers
+  - name: topto_engine
+    type: toptoCHOP
+    parameters:
+      top: in1
+      g: ''
+      b: ''
+      a: ''
+      outputcolorspace: passthrough
+      crop: block
+      uvunits: pixel
+      uend: 107
+      vstart: 0
+      vend: 7
+      rate: =me.time.rate
+      autoexportroot: =parent()
+    position: [-400, 1400]
+    size: [130, 90]
   - name: constant_dark
     type: constantTOP
     parameters:
@@ -695,6 +723,15 @@ operators:
     position: [550, -2320]
     dock: glsl_sky
     dat_read_only: true
+  - name: script_camera
+    type: scriptCHOP
+    parameters:
+      callbacks: script_camera_callbacks
+      autoexportroot: =parent()
+    position: [0, 1400]
+    size: [130, 90]
+    inputs:
+    - topto_engine
   - name: feedback_music
     type: feedbackTOP
     parameters:
@@ -981,6 +1018,19 @@ operators:
     - -showDocked
     position: [-2550, -1320]
     dock: glsl_gesture
+  - name: script_camera_callbacks
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/script_camera_callbacks.py
+      syncfile: true
+      language: python
+    flags:
+    - viewer
+    position: [0, 1280]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - py
+    dock: script_camera
   annotations:
   - name: animal
     mode: annotate
@@ -997,6 +1047,14 @@ operators:
     position: [-100, -3520]
     size: [1250, 595]
     color: [0.5, 0.22, 0.1]
+    opacity: 0.4
+  - name: camera
+    mode: annotate
+    title: Camera    /    Choir shots
+    text: Shots as in Golden Kubricks, framed for the choir. A third of the changes travel instead of cutting. The camera floats in every shot. Camera Shots off keeps the composed view.
+    position: [-470, 1210]
+    size: [1000, 450]
+    color: [0.12, 0.32, 0.39]
     opacity: 0.4
   - name: gesture
     mode: annotate
