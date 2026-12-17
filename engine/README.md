@@ -43,8 +43,10 @@ means, the rules behind it, the pass marks and the test results are in `notes.md
      a hit on that sixteenth).
 3. Pick another track from the `Track` menu. It lists `Tracks Folder`, which starts out as the thirteen test
    tracks in `tracks\` (credits in its README). `File` takes any other file. Either way the track starts
-   from its beginning and the listener starts fresh. `Source` set to `Live Input` listens to this computer's
-   default audio input instead.
+   from its beginning and the listener starts fresh. `Source` set to `Live Input` listens to an audio
+   input instead: `Input Device` picks it (a virtual audio cable carries whatever this computer is playing;
+   `Refresh Inputs` after plugging one in), and `Monitor Live Input` plays it on through `Destination`. If the
+   picture and the monitored sound do not line up, `Output Buffer` moves the sound and `Delay` the picture.
 4. `Tap Beat One` on the first beat of a bar if the count is off. `Tap Phrase Start` where a phrase starts,
    for example where a drop lands: it sets beat one and the phrase together, and warnings need it to be right.
 5. `Delay` holds everything back so the picture lines up with the sound from your speakers. `Clock Lead`
@@ -120,13 +122,15 @@ float in = fs_expect_in(2);         // and the seconds until that sixteenth
 
 The panel is drawn this way (`..\embody\project1\foresight\glsl_panel_pixel.glsl`). The texture wants no filtering: the include reads it with `texelFetch`.
 
-**In Python.** Python decides; per-frame motion belongs in the channels and the texture.
+**In Python (global shortcut, version 0.9.1).** Python decides; per-frame motion belongs in the channels and the
+texture. The component's global shortcut is `Foresight`, so a parameter or script in any network reaches it as
+`op.Foresight`. The CHOP outputs above are still there to wire.
 
 ```python
-fs = op('foresight')
+fs = op.Foresight
 fs.Bpm, fs.Tension, fs.Confidence, fs.Warning
 fs.ToNext('phrase')                  # beats until the next phrase start; also 'beat' and 'bar', and 'kick', 'snare', 'hat', 'bass' for the next expected one'
-fs.Value('level_low')                # any channel by name
+fs.Value('beat_phase')               # any of the 76 channels by name; a name that does not exist raises an error that says so
 for e in fs.Events(since=last):      # every event after number 'last', oldest first
     last = e['number']
 ```
@@ -141,14 +145,41 @@ delay, because the wait hides the time it took to find it.
 
 ## Example visuals
 
-`/project1/visuals` in `Foresight.toe` holds four looks, each one fragment shader that reads only `out_data`
-(wired to its input) through `foresight_glsl` and a few shared helpers (`viz_common`): `Horizon`, `Incoming`,
-`Strata` and `Bloom`. Its `Look` parameter picks one and `Resolution` sets the size; a bloom, a filmic curve,
-a vignette and grain follow, shared by all four. They are examples of what only this data allows: a wind-up
-that starts on a warning and ends on the moment it points at, gates that reach "now" on the beat they stand
-for, a landscape drawn from the texture's own memory. The shaders are files in `..\embody\project1\visuals\`.
-At 1920 x 1080 on an RTX 2080 Ti a look costs 0.6 to 1.8 ms of GPU time a frame and the shared bloom 0.9 to
-1.7 ms.
+`/project1/visuals` in `Foresight.toe` holds seven looks, each in a base COMP of its own inside it: `horizon`,
+`incoming`, `strata`, `bloom`, `kubricks`, `choir` and `polyphony`. Its `Look` menu picks one, and only the picked
+look cooks. `Resolution` on `visuals` sets the output size of every look.
+Horizon, Incoming, Strata, Bloom and Golden Kubricks share a bloom and finishing pass (a bloom, a filmic curve, a vignette
+and grain); Medusa Choir and Polyphony finish their own picture and carry their own parameters.
+
+Horizon, Incoming, Strata and Bloom are each one fragment shader that reads only `out_data` (wired to its input)
+through `foresight_glsl` and a few shared helpers (`viz_common`). They are examples of what only this data allows:
+a wind-up that starts on a warning and ends on the moment it points at, gates that reach "now" on the beat they
+stand for, a landscape drawn from the texture's own memory. The shaders are files under
+`..\embody\project1\visuals\`. At 1920 x 1080 on an RTX 2080 Ti a look costs 0.6 to 1.8 ms of GPU time a frame
+and the shared bloom 0.9 to 1.7 ms, measured at 0.9.0, before Strata and Bloom were reworked.
+
+Golden Kubricks (`kubricks`) is a particle system: 16,896 particles, one texel each, in four state pictures that a shader
+steps every frame (`glsl_sim`). Hits, beats and the bands of the spectrum make the particles. A GLSL material
+draws each as one square facing the eye and ray-casts the bevelled solid inside it, with depth written per pixel,
+so solids hide each other correctly. A second pass draws the scene's image in the floor. At the centre is a cube of 27 jewels: the
+cube's state, each jewel's place and a quaternion, lives in one row of the same state pictures, and a quarter turn
+of one slice is committed on every beat. The cube lands on the beat and rolls a quarter through the air on each
+one, moving up and down with the music. The camera works in shots (orbit, wide, close up, telephoto, top down,
+drone, low, dolly, zoom), cut on the song's key moments. Nothing in it uses TouchDesigner's camera or lights. Its GPU time has not
+been measured.
+
+Medusa Choir (`choir`) is an ensemble of 30 jellyfish: the four big ones follow kick, snare, bass and
+hat, fourteen split the spectrum, and twelve follow the notes C to B. It is scene V
+of a five-scene piece; the other scenes are Medusa, Nacre, Vigil and Vespers. Its parameters: `Scene`;
+`Response`, how strongly the music drives it (0 leaves only the natural motion); `Camera`, parallax; `Exposure`;
+`Halation`, glow from the brightest parts; `Grain`; `Resolution` and `Choirsize`, which follow `Resolution` on
+`visuals`. The Choir scene draws about 1.44 million points and needs a strong GPU.
+
+Polyphony (`polyphony`) is two groups of individually folded leaves, blue and vermilion, in cyanotype,
+vermilion and metal leaf on paper. Low and mid hits open the leaves; hits throw ink, paper and brass flecks that
+carry the momentum of each hit. Its parameters: `Impact`, the strength of the unfolding and the throws; `Scale`,
+the size of the sculpture; `Bursts`, the size of the shapes each hit launches; `Orbit`, the width of the orbiting
+marks; `Exposure`; `Glow`; `Pixels`, not used here: the size follows `Resolution` on `visuals`.
 
 ## What is here
 
@@ -165,7 +196,7 @@ At 1920 x 1080 on an RTX 2080 Ti a look costs 0.6 to 1.8 ms of GPU time a frame 
 | `make_glsl.py` | Writes the constants in the shader include from the C++ sources |
 | `td_api\` | Derivative's plugin headers, under their Shared Use License |
 | `td\` | The built operator and the component as a file for other projects (`foresight_test.tox`) |
-| `..\embody\project1\visuals.tdxn`, `visuals\` | The example visuals: their network as text, a shader per look (`glsl_<look>_pixel.glsl`), the shared helpers (`viz_common.glsl`) and the finish (`glsl_finish_pixel.glsl`) |
+| `..\embody\project1\visuals.tdxn`, `visuals\` | The example visuals: their network as text, a base COMP per look, and under `visuals\` their DATs as files, among them the shaders, the shared helpers (`viz_common.glsl`) and the finish (`glsl_finish_pixel.glsl`) |
 | `..\embody\project1\` | The component as Embody keeps it: `foresight.tdxn`, and in `foresight\` the shader include (`foresight_glsl.glsl`), the panel (`glsl_panel_pixel.glsl`), the Python (`foresight_ext.py`, `callbacks_example.py`), the button handler (`parexec_pulses.py`) and the callbacks' caller (`chopexec_callbacks.py`) |
 | `tracks\` | Thirteen test tracks of different genres, CC BY, CC0 or public domain, with their credits. The component starts on "Art Now" |
 | `build\` | Build output, and the versions kept from before each larger change |

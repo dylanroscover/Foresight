@@ -5,8 +5,8 @@
 // orange, the hits expected over the next bar as dim marks, and a warned moment as a wall of light. each lands on the
 // ring exactly when it sounds.
 #define FS_TEX sTD2DInputs[0]
-#include <../foresight/foresight_glsl>
-#include <viz_common>
+#include <../../foresight/foresight_glsl>
+#include <../viz_common>
 
 out vec4 fragColor;
 

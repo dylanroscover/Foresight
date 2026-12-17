@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Live audio analysis for TouchDesigner that knows what is about to happen.</b><br>
-  <sub>0.9.0, not released yet &nbsp;·&nbsp; Windows &nbsp;·&nbsp; TouchDesigner 2025.33550 or later &nbsp;·&nbsp; GPL-3.0</sub>
+  <sub>0.9.1, not released yet &nbsp;·&nbsp; Windows &nbsp;·&nbsp; TouchDesigner 2025.33550 or later &nbsp;·&nbsp; GPL-3.0</sub>
 </p>
 
 Most audio-reactive patches flinch *after* the sound. Foresight listens the way a VJ does. It keeps a musical clock, so
@@ -18,8 +18,9 @@ It is one C++ operator inside one component. Feed it a file or a live input and 
 list and a single texture that any shader can read by name.
 
 > **The clip above is not keyframed.** It is one fragment shader reading Foresight's texture while a test track plays.
-> The low end drops out, a warning arrives 1.7 seconds before the big moment, the ring closes in and lands with it.
-> [Download four looks with sound](img/foresight-looks.mp4?raw=true) (14 seconds, 7 MB).
+> The low end drops out, a warning arrives about 1.6 seconds before the big moment, the ring closes in and lands with it.
+> <!-- VIDEO: looks -->
+> [Download seven looks with sound](img/foresight-looks.mp4?raw=true) (28 seconds, 9 MB).
 
 ## Why it is different
 
@@ -35,8 +36,10 @@ list and a single texture that any shader can read by name.
 ## What it knows
 
 <p align="center">
-  <img src="img/foresight-panel.png" width="100%" alt="The Foresight panel: tempo, bar and phrase, tension, levels, stereo place, notes, lamps, spectrum, and a scrolling score with the expected part to the right of now.">
+  <img src="img/foresight-panel.webp" width="100%" alt="The Foresight panel: tempo, bar and phrase, tension, levels, stereo place, notes, lamps, spectrum, and a scrolling score with the expected part to the right of now.">
 </p>
+
+<!-- VIDEO: panel -->
 
 The component's own panel, drawn from the same texture your shaders get.
 
@@ -51,10 +54,12 @@ The component's own panel, drawn from the same texture your shaders get.
 - **A trial: instruments.** A small trained model names each hit kick, snare, hat or bass. It is not reliable yet;
   see [How well it holds up](#how-well-it-holds-up).
 
-## Four looks, one texture
+## Seven looks, one texture
 
-Each of these is a single fragment shader in [`embody/project1/visuals/`](embody/project1/visuals/), with one
-shared bloom and tone curve after it. None of them knows the track. All four were recorded over the same 7 seconds of the same song, so you can see one drop four ways.
+All seven live in one component, `/project1/visuals`. Its `Look` menu picks one, and only that one cooks. The first
+four are a single fragment shader each in [`embody/project1/visuals/`](embody/project1/visuals/); they and Golden Kubricks share
+one bloom and tone curve, and Medusa Choir and Polyphony finish their own picture. None of them knows the track. The
+first four were recorded over the same seconds of the same song, so you can see one drop four ways.
 
 <table>
   <tr>
@@ -62,23 +67,53 @@ shared bloom and tone curve after it. None of them knows the track. All four wer
     <td width="50%"><img src="img/look-incoming.webp" width="100%" alt="Incoming"><br><b>Incoming.</b> A tunnel through time; the bright ring is now. Outside it the last seconds fly past, the walls painted with the spectrum that was heard. Inside it the future closes in: every beat a gate, every bar start a bright one, a warned moment a wall of light.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="img/look-strata.webp" width="100%" alt="Strata"><br><b>Strata.</b> The last twelve seconds as a landscape. Every ridge is the spectrum at one half beat, so the clock shows as even rules running to the horizon, and a key moment stays as one bright rule across the land.</td>
-    <td width="50%"><img src="img/look-bloom.webp" width="100%" alt="Bloom"><br><b>Bloom.</b> Ink in a current. It breathes out on every beat, turns the other way each bar and changes its petals every eight. A warning turns the current round and draws everything in; the moment blows it out.</td>
+    <td width="50%"><img src="img/look-strata.webp" width="100%" alt="Strata"><br><b>Strata.</b> The last twelve seconds as a landscape. Every half beat the spectrum lays down a ridge, so the clock shows as even rules running to the horizon. Three finer ridges lie between each pair, the ridges bend smoothly from band to band, and each band draws a fold down the slope. The sun sets behind the land. A key moment stays as one bright rule across the land.</td>
+    <td width="50%"><img src="img/look-bloom.webp" width="100%" alt="Bloom"><br><b>Bloom.</b> Ink in a current, in petal colours (rose, hot pink, magenta, orchid, violet) round a cream-yellow heart, deepening to plum and indigo as it travels. It breathes out on every beat, turns the other way each bar and changes its petals every eight. A warning turns the current round and draws everything in; the moment blows it out.</td>
   </tr>
 </table>
+
+`Resolution` on `visuals` sets the output size of every look; the other three were recorded square.
+
+<table>
+  <tr>
+    <td width="33%"><img src="img/look-kubricks.webp" width="100%" alt="Golden Kubricks"><br><b>Golden Kubricks.</b> A cube of 27 jewels that scrambles on the beat and blows apart on the drop, in a swarm of about 17,000 bevelled solids.</td>
+    <td width="33%"><img src="img/look-choir.webp" width="100%" alt="Medusa Choir"><br><b>Medusa Choir.</b> Thirty jellyfish. The four big ones follow kick, snare, bass and hat, fourteen split the spectrum, and twelve follow the notes C to B.</td>
+    <td width="33%"><img src="img/look-polyphony.webp" width="100%" alt="Polyphony"><br><b>Polyphony.</b> Two groups of folded leaves, blue and vermilion, in cyanotype, vermilion and metal leaf on paper. Low and mid hits open the leaves; hits throw ink, paper and brass flecks that carry each hit's momentum.</td>
+  </tr>
+</table>
+
+**Golden Kubricks** is a particle system: about 17,000 bevelled solids simulated in a texture and drawn in 3D over a
+black mirror floor, in gold, white and black. Its centre is one cube made of 27 jewels. On every
+beat one slice of the cube turns a quarter and settles, and the turns add up, so the cube scrambles as the music
+plays. The cube lands on the beat and rolls a quarter through the air on each one, moving up and down with the music.
+Each side of the whole cube is a different stone set in gold frames: white marble, black marble veined with gold,
+polished gold, brushed brass, mother of pearl, onyx. Each jewel belongs to a part of the spectrum: it stands out from
+the cube as far as that part is loud and carries a gold inlay square that grows with it. Around it, every low hit
+throws gold cubes from the middle, every mid hit white solids from the side it sounded on, every high hit small gold
+pieces from above; every beat sends out a ring of pearls; and each of the 64 bands is a black column capped in gold
+and a sparse fountain of cut stones. A warning draws a line closing on the ring and pulls the cube's joints tight. A
+really big moment, a build that lands or the low end coming back, blows the cube apart: every jewel is thrown out,
+hangs there and is drawn back in. The camera works in shots (orbit, wide, close up,
+telephoto, top down, drone, low, dolly, zoom), cut on the song's key moments.
+
+**Medusa Choir** is scene V of a five-scene piece; its `Scene` parameter picks the others, Medusa, Nacre, Vigil and
+Vespers. Its Choir scene draws about 1.44 million points and needs a strong GPU.
 
 <sub>Music: "Keep The Party Rocking" by Platinum Butterfly (F_Fact), built on "Power Music" by Donnie Ozone,
 <a href="http://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, from <a href="https://ccmixter.org/files/F_Fact/46526">ccMixter</a>.</sub>
 
 ## Use it
 
-**Channels.** Reference them from any parameter. `out_main` has the eighteen you reach for first, `out_chans` all 76.
+**Channels.** Read any of the 76 by name from any parameter, in any network: the component's global shortcut is
+`Foresight`. A name it does not have raises an error that says so.
 
 ```python
-op('foresight/out_main')['beat_phase']     # 0 to 1 through the current beat
-op('foresight/out_main')['tension']        # 0 to 1
-op('foresight/out_chans')['warning_next']  # seconds until the moment a warning points at
+op.Foresight.Value('beat_phase')     # 0 to 1 through the current beat
+op.Foresight.Tension                 # 0 to 1; also .Bpm, .Confidence, .Warning
+op.Foresight.Value('warning_next')   # seconds until the moment a warning points at
 ```
+
+The CHOP outputs are still there to wire: `out_main` has the eighteen you reach for first, `out_chans` all 76.
 
 **Python, for decisions.** Cues and scene changes go here; per-frame motion belongs in the channels and the texture.
 
@@ -95,7 +130,7 @@ def onCancelled(info):    # it did not: stand down
 ```
 
 Also `onBeat`, `onBar`, `onPhrase`, `onEvent`, `onMoment`, `onDrop`, and `onKick`, `onSnare`, `onHat`, `onBass` from
-the instrument trial. `op('foresight').ToNext('phrase')` gives the beats until the next phrase start.
+the instrument trial. `op.Foresight.ToNext('phrase')` gives the beats until the next phrase start.
 
 **GLSL, for everything that moves.** Wire `out_data` into a GLSL TOP and include one file.
 
@@ -117,7 +152,8 @@ The full reference is [`engine/README.md`](engine/README.md).
 
 1. Clone the repo and open `Foresight.toe` in TouchDesigner 2025.33550 or later, on Windows.
 2. On `/project1/foresight`, turn on `Play` and press `Open Panel`. Pick another song from the `Track` menu, or set
-   `Source` to `Live Input` to listen to this computer's default audio input.
+   `Source` to `Live Input` and pick an `Input Device`: a virtual audio cable carries whatever this computer is
+   playing. `Monitor Live Input` plays it on through `Destination`.
 3. Open `/project1/visuals` and choose a `Look`.
 
 To use it in a project of your own, drag in `engine/td/foresight_test.tox` and point its `Plugin`, `File` and
@@ -144,8 +180,8 @@ Every number here is measured and written down with its pass mark in [`engine/no
   are called on the techno test track). Snare, hat and bass do not meet their pass marks, and acoustic drums are weak.
 - **Expected hits repeat what was heard.** On the techno test track 70 % of expected kicks came and 83 % of the kicks
   that came were expected. They are wrong wherever the music changes.
-- **Rough edges.** Windows only. Every channel, parameter and function name may still change. Live input has not been
-  tested with music. On music with no kick or bass line, a low note after a pause can read as a drop.
+- **Rough edges.** Windows only. Every channel, parameter and function name may still change. Live input has only been
+  tried with music through one virtual cable. On music with no kick or bass line, a low note after a pause can read as a drop.
 
 ## What is in the repo
 

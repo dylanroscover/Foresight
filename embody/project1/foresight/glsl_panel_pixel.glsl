@@ -208,11 +208,17 @@ vec3 score(ivec2 q, vec3 col, vec3 dim, vec3 faint)
 		{
 			int k = (y - 88) / 10, ly = 8 - (y - 88) % 10;
 			// a column of history is under three pixels wide, and a hit fills its column: a block as tall as it was hard,
-			// dim under HARD
-			int ci = int(fs_column(ago));
-			float v = ci >= 0 ? fs_px(min(ci, FS_TEX_W - 1), FS_ROW_HIST + SCORE_ROW[k]) : 0.0;
-			vec3 c = bandColour(SCORE_BAND[k]);
-			if (v > 0.0 && ly < 2 + int(v * 7.0 + 0.5)) col = v >= HARD ? c : mix(uInk.rgb, c, 0.4);
+			// dim under HARD. the column's edges fall between pixels as the score scrolls, so each pixel takes four
+			// readings across its own width: a mark keeps its width and its edges fade, where one reading made the mark
+			// two pixels wide in one frame and three in the next
+			vec3 c = bandColour(SCORE_BAND[k]), sum = vec3(0.0);
+			for (int s = 0; s < 4; s++)
+			{
+				int ci = int(fs_column(ago + (float(s) - 1.5) * 0.25 / SC_PPS));
+				float v = ci >= 0 ? fs_px(min(ci, FS_TEX_W - 1), FS_ROW_HIST + SCORE_ROW[k]) : 0.0;
+				sum += v > 0.0 && ly < 2 + int(v * 7.0 + 0.5) ? (v >= HARD ? c : mix(uInk.rgb, c, 0.4)) : col;
+			}
+			col = sum * 0.25;
 		}
 	}
 	// what is expected: on each coming sixteenth, a low block in an instrument's row where the bars before had a hit

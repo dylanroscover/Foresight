@@ -1,6 +1,6 @@
 format: tdxn
 version: '2.2'
-build: 8
+build: 43
 generator: Embody/6.3.16
 td_build: 099.2025.33550
 network_path: /project1/visuals
@@ -8,24 +8,65 @@ options:
   include_dat_content: false
   include_storage: true
 type_defaults:
-  glslTOP:
-    parameters:
-      format: rgba16float
-      resolutionh: =parent.Visuals.par.Resolutionh
-      resolutionw: =parent.Visuals.par.Resolutionw
+  bloomTOP:
     size: [130, 90]
-  infoDAT:
+  cameraCOMP:
+    size: [160, 130]
+  constantTOP:
+    size: [130, 90]
+  feedbackTOP:
+    size: [130, 90]
+  fileinPOP:
+    parameters:
+      file: =app.samplesFolder + '/Geo/defcam.tog'
     flags:
+    - display
     - viewer
     size: [130, 90]
-  textDAT:
+  geometryCOMP:
+    size: [160, 130]
+  glslMAT:
     parameters:
-      language: glsl
-      syncfile: true
+      skelrootpath: =parent()
     size: [130, 90]
-    color: [0.9, 0.3, 0.4]
-    tags:
-    - glsl
+  glslTOP:
+    size: [130, 90]
+  gridPOP:
+    size: [130, 90]
+  inTOP:
+    size: [130, 90]
+  infoDAT:
+    size: [130, 90]
+  nullPOP:
+    flags:
+    - display
+    - render
+    size: [130, 90]
+  nullTOP:
+    size: [130, 90]
+  outTOP:
+    parameters:
+      label: =me.name
+    size: [130, 90]
+  renderTOP:
+    parameters:
+      format: rgba16float
+      lights: ''
+    size: [130, 90]
+  renderselectTOP:
+    parameters:
+      filtertype: nearest
+      format: rgba32float
+      top: glsl_sim
+    size: [130, 90]
+  selectTOP:
+    parameters:
+      top: ../../foresight/out_data
+    size: [130, 90]
+  switchTOP:
+    size: [130, 90]
+  textDAT:
+    size: [130, 90]
 type: baseCOMP
 custom_pars:
   Visuals:
@@ -37,11 +78,17 @@ custom_pars:
     - incoming
     - strata
     - bloom
+    - kubricks
+    - choir
+    - polyphony
     menuLabels:
     - Horizon
     - Incoming
     - Strata
     - Bloom
+    - Golden Kubricks
+    - Medusa Choir
+    - Polyphony
     help: Which example visual is drawn. Each reads only the Foresight data texture wired into this component.
   - name: Resolution
     style: WH
@@ -64,18 +111,933 @@ operators:
   parameters:
     label: foresight data
   position: [-800, 0]
-  size: [130, 90]
 - name: out1
   type: outTOP
-  parameters:
-    label: =me.name
   flags:
   - display
   - viewer
-  position: [2400, 0]
-  size: [130, 90]
+  position: [3600, 0]
   inputs:
   - null_out
+- name: bloom
+  type: baseCOMP
+  position: [600, -1200]
+  size: [160, 130]
+  inputs:
+  - in1
+  children:
+  - name: in1
+    type: inTOP
+    parameters:
+      label: =me.name
+    position: [600, 0]
+  - name: out1
+    type: outTOP
+    position: [1400, 0]
+    inputs:
+    - glsl_bloom
+  - name: glsl_bloom
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_bloom_pixel
+      computedat: glsl_bloom_compute
+      outputresolution: custom
+      resolutionw: =parent.Visuals.par.Resolutionw
+      resolutionh: =parent.Visuals.par.Resolutionh
+      format: rgba16float
+    position: [1000, 0]
+    inputs:
+    - in1
+    - feedback_bloom
+  - name: constant_black
+    type: constantTOP
+    parameters:
+      colorr: 0
+      colorg: 0
+      colorb: 0
+      outputresolution: custom
+      resolutionw: =parent.Visuals.par.Resolutionw
+      resolutionh: =parent.Visuals.par.Resolutionh
+      format: rgba16float
+    position: [200, -400]
+  - name: feedback_bloom
+    type: feedbackTOP
+    parameters:
+      top: glsl_bloom
+    position: [600, -400]
+    inputs:
+    - constant_black
+  - name: glsl_bloom_info
+    type: infoDAT
+    parameters:
+      op: glsl_bloom
+    flags:
+    - viewer
+    position: [1075, -120]
+    dock: glsl_bloom
+    dat_read_only: true
+  - name: glsl_bloom_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/bloom/glsl_bloom_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [925, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_bloom
+  annotations:
+  - name: annotate1
+    mode: annotate
+    title: Bloom
+    text: 'Ink in a current. The picture is its own last frame, pushed along and fading: feedback_bloom carries it, constant_black is the empty start. in1 is the data texture, out1 the picture.'
+    position: [130, -470]
+    size: [1470, 730]
+    color: [0.45, 0.45, 0.45]
+- name: choir
+  type: baseCOMP
+  parameters:
+    parentshortcut: Noctiluca
+    enableexternaltox: false
+  custom_pars:
+    Noctiluca:
+    - name: Scene
+      style: Menu
+      default: medusa
+      menuNames:
+      - medusa
+      - nacre
+      - vigil
+      - vespers
+      - choir
+      menuLabels:
+      - I     Medusa
+      - II    Nacre
+      - III   Vigil
+      - IV   Vespers
+      - V     Medusa   /   Choir  (1:1)
+      help: Choir is a square ensemble of 30 jellyfish. Select Medusa for the solo in the original wide frame.
+      value: choir
+    - name: Response
+      style: Float
+      label: Musical response
+      default: 1
+      max: 1.6
+      clampMin: true
+      clampMax: true
+      normMax: 1.6
+      help: Scale the timing envelopes and the strength of the spectral and event cues. Zero leaves only the natural motion.
+    - name: Camera
+      style: Float
+      label: Camera travel
+      default: 0.88
+      clampMin: true
+      clampMax: true
+      help: Amount of additional parallax and movement around the subject.
+    - name: Exposure
+      style: Float
+      label: Exposure (EV)
+      startSection: true
+      min: -2.0
+      max: 2.0
+      clampMin: true
+      clampMax: true
+      normMin: -2.0
+      normMax: 2.0
+      help: Trim scene light in photographic stops before the film curve.
+    - name: Halation
+      style: Float
+      default: 0.42
+      max: 1.2
+      clampMin: true
+      clampMax: true
+      normMax: 1.2
+      help: Soft light from the brightest parts of the picture.
+    - name: Grain
+      style: Float
+      label: Film grain
+      default: 0.8
+      max: 1.5
+      clampMin: true
+      clampMax: true
+      normMax: 1.5
+      help: Fine monochrome grain after the print curve. Zero leaves clean gradients.
+    - name: Resolution
+      style: WH
+      label: Resolution I-IV
+      startSection: true
+      default: [1920, 1080]
+      min: 64.0
+      max: 8192.0
+      clampMin: true
+      normMin: 64.0
+      normMax: [3840.0, 2160.0]
+      help: Follows Resolution on the visuals component.
+      values:
+      - =parent.Visuals.par.Resolutionw
+      - =parent.Visuals.par.Resolutionh
+    - name: Choirsize
+      style: Int
+      label: Choir resolution
+      default: 1080
+      min: 64.0
+      max: 8192.0
+      clampMin: true
+      normMin: 64.0
+      normMax: 2160.0
+      help: Follows Resolution on the visuals component.
+      enableExpr: me.par.Scene.eval() == 'choir'
+      value: =parent.Visuals.par.Resolutionh
+  flags:
+  - showCustomOnly
+  position: [600, -2000]
+  size: [320, 180]
+  color: [0.3, 0.5, 0.9]
+  inputs:
+  - in1
+  children:
+  - name: in1
+    type: inTOP
+    parameters:
+      label: Foresight / data
+    position: [-3400, 0]
+    inputs:
+    - select_foresight
+  - name: out1
+    type: outTOP
+    flags:
+    - display
+    - viewer
+    position: [3600, 0]
+    inputs:
+    - null_out
+  - name: rest
+    type: constantTOP
+    parameters:
+      alpha: 0
+      resolutionh: 4
+      format: rgba32float
+    position: [-3400, -1600]
+  - name: dissolve
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/dissolve.py
+      syncfile: true
+      language: python
+    position: [1600, -800]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - py
+  - name: glsl_sky
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_sky_pixel
+      computedat: glsl_sky_compute
+      outputresolution: custom
+      resolutionw: =parent.Noctiluca.par.Resolutionw
+      resolutionh: =parent.Noctiluca.par.Resolutionh
+      format: rgba16float
+    sequences:
+      vec:
+      - name: uNight
+        valuex: =op('dissolve').module.timebase(absTime.seconds)
+        valuey: =parent.Noctiluca.par.Camera
+    position: [400, -2200]
+    inputs:
+    - null_music
+  - name: null_out
+    type: nullTOP
+    position: [3200, 0]
+    inputs:
+    - glsl_print
+  - name: cam_macro
+    type: cameraCOMP
+    parameters:
+      tz: 4.8
+      viewanglemethod: ='vertfov' if parent.Noctiluca.par.Scene == 'choir' else 'horzfov'
+      fov: 47
+      enableexternaltox: false
+    position: [0, 400]
+    children:
+    - name: file1
+      type: fileinPOP
+  - name: geo_nacre
+    type: geometryCOMP
+    parameters:
+      material: =parent.Noctiluca.op('glsl_petal')
+      enableexternaltox: false
+    position: [0, -1000]
+    children:
+    - name: leaves
+      type: gridPOP
+      parameters:
+        surftype: triangles
+        cols: 64
+        rows: 25
+        slices: 88
+        normal: none
+        texture: none
+      position: [-400, 0]
+    - name: null_petals
+      type: nullPOP
+      position: [200, 0]
+      inputs:
+      - leaves
+    annotations:
+    - name: petals
+      mode: annotate
+      title: Porcelain   /   88 leaves
+      text: Each XY grid is bent into a separate fluted petal.
+      position: [-490, -90]
+      size: [940, 360]
+      color: [0.53, 0.24, 0.21]
+      opacity: 0.4
+  - name: geo_medusa
+    type: geometryCOMP
+    parameters:
+      material: =parent.Noctiluca.op('glsl_threads')
+      enableexternaltox: false
+    children:
+    - name: points
+      type: pointgeneratorPOP
+      parameters:
+        shape: box
+        numpoints: =1441792 if parent.Noctiluca.par.Scene.eval() == 'choir' else 786432
+        normal: none
+      position: [-400, 0]
+      size: [130, 90]
+    - name: null_seeds
+      type: nullPOP
+      position: [200, 0]
+      inputs:
+      - points
+    annotations:
+    - name: seeds
+      mode: annotate
+      title: Sampling    /    one point per photon
+      text: Raise the point count for finer threads. The vertex shader uses stable point indices.
+      position: [-490, -90]
+      size: [940, 360]
+      color: [0.12, 0.32, 0.39]
+      opacity: 0.4
+  - name: glsl_nacre
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_nacre_pixel
+      computedat: glsl_nacre_compute
+      format: rgba16float
+    position: [800, -1000]
+    inputs:
+    - render_petal
+  - name: glsl_petal
+    type: glslMAT
+    parameters:
+      vdat: glsl_petal_vertex
+      pdat: glsl_petal_vertex
+      postmultalpha: false
+      cullface: neither
+    sequences:
+      sampler:
+      - name: sMusic
+        top: null_music
+        extendu: hold
+        extendv: hold
+        filter: linear
+      - name: sGesture
+        top: null_gesture
+        extendu: hold
+        extendv: hold
+        filter: linear
+      vec:
+      - name: uStage
+        valuex: =op('dissolve').module.timebase(absTime.seconds)
+        valuey: =parent.Noctiluca.par.Camera
+    position: [-400, -1000]
+  - name: glsl_print
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_print_pixel
+      computedat: glsl_print_compute
+      format: rgba16float
+    sequences:
+      vec:
+      - name: uLens
+        valuex: =parent.Noctiluca.par.Exposure
+        valuey: =absTime.frame % 1024
+        valuez: =parent.Noctiluca.par.Grain
+    position: [2800, 0]
+    inputs:
+    - bloom_light
+  - name: glsl_score
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_score_pixel
+      computedat: glsl_score_compute
+      premultrgbbyalpha: false
+      outputresolution: custom
+      resolutionh: 4
+      format: rgba16float
+    sequences:
+      vec:
+      - name: uPlay
+        valuex: =parent.Noctiluca.par.Response
+    position: [-3000, 0]
+    inputs:
+    - in1
+  - name: glsl_vigil
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_vigil_pixel
+      computedat: glsl_vigil_compute
+      outputresolution: custom
+      resolutionw: =parent.Noctiluca.par.Resolutionw
+      resolutionh: =parent.Noctiluca.par.Resolutionh
+      format: rgba16float
+    sequences:
+      vec:
+      - name: uNight
+        valuex: =op('dissolve').module.timebase(absTime.seconds)
+        valuey: =parent.Noctiluca.par.Camera
+    position: [800, -2200]
+    inputs:
+    - glsl_sky
+    - null_music
+  - name: null_music
+    type: nullTOP
+    position: [-1600, 0]
+    inputs:
+    - glsl_motion
+  - name: bloom_light
+    type: bloomTOP
+    parameters:
+      preblacklevel: =op('dissolve').module.mix(parent.Noctiluca.par.Scene.menuIndex, absTime.seconds)[3]
+      minbloomradius: 0.18
+      bloomfill: 0.36
+      bloomintensity: =parent.Noctiluca.par.Halation
+      format: rgba16float
+    position: [2400, 0]
+    inputs:
+    - glsl_dissolve
+  - name: glsl_medusa
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_medusa_pixel
+      computedat: glsl_medusa_compute
+      format: rgba16float
+    sequences:
+      vec:
+      - name: uWater
+        valuex: =op('dissolve').module.timebase(absTime.seconds)
+        valuey: =parent.Noctiluca.par.Camera
+    position: [800, 0]
+    inputs:
+    - render_drift
+    - null_music
+  - name: glsl_motion
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_motion_pixel
+      computedat: glsl_motion_compute
+      premultrgbbyalpha: false
+      outputresolution: custom
+      resolutionh: 12
+      format: rgba16float
+    sequences:
+      vec:
+      - name: uStep
+        valuex: =absTime.stepSeconds
+    position: [-2200, 0]
+    inputs:
+    - glsl_score
+    - feedback_music
+  - name: switch_next
+    type: switchTOP
+    parameters:
+      index: =op('dissolve').module.mix(parent.Noctiluca.par.Scene.menuIndex, absTime.seconds)[1]
+    position: [1600, -400]
+    inputs:
+    - glsl_medusa
+    - glsl_nacre
+    - glsl_vigil
+    - glsl_vespers
+  - name: glsl_gesture
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_gesture_pixel
+      computedat: glsl_gesture_compute
+      premultrgbbyalpha: false
+      outputresolution: custom
+      resolutionh: 4
+      format: rgba32float
+    sequences:
+      vec:
+      - name: uClock
+        valuex: =absTime.stepSeconds
+        valuey: =parent.Noctiluca.par.Response
+    position: [-2400, -1200]
+    inputs:
+    - in1
+    - feedback_gesture
+  - name: glsl_threads
+    type: glslMAT
+    parameters:
+      vdat: glsl_threads_vertex
+      pdat: glsl_threads_pixel
+      blending: true
+      destblend: one
+      postmultalpha: false
+      depthtest: false
+      depthwriting: false
+    sequences:
+      sampler:
+      - name: sMusic
+        top: null_music
+        extendu: hold
+        extendv: hold
+        filter: linear
+      - name: sGesture
+        top: null_gesture
+        extendu: hold
+        extendv: hold
+        filter: linear
+      vec:
+      - name: uStage
+        valuex: =-1 if parent.Noctiluca.par.Scene.eval() == 'choir' else op('dissolve').module.timebase(absTime.seconds)
+        valuey: =parent.Noctiluca.par.Camera
+        valuez: =(parent.Noctiluca.par.Choirsize.eval() if parent.Noctiluca.par.Scene.eval() == 'choir' else parent.Noctiluca.par.Resolutionh.eval()) / 720
+        valuew: =524288 / max(1, op('geo_medusa/points').par.numpoints.eval())
+    position: [-400, 0]
+  - name: glsl_vespers
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_vespers_pixel
+      computedat: glsl_vespers_compute
+      outputresolution: custom
+      resolutionw: =parent.Noctiluca.par.Resolutionw
+      resolutionh: =parent.Noctiluca.par.Resolutionh
+      format: rgba16float
+    sequences:
+      vec:
+      - name: uPassage
+        valuex: =op('dissolve').module.timebase(absTime.seconds)
+        valuey: =parent.Noctiluca.par.Camera
+    position: [800, -3200]
+    inputs:
+    - null_music
+  - name: null_gesture
+    type: nullTOP
+    position: [-1800, -1200]
+    inputs:
+    - glsl_gesture
+  - name: render_drift
+    type: renderTOP
+    parameters:
+      camera: cam_macro
+      geometry: geo_medusa
+      antialias: aa1
+      resolutionw: =parent.Noctiluca.par.Resolutionw
+      resolutionh: =parent.Noctiluca.par.Resolutionh
+    position: [400, 0]
+  - name: render_petal
+    type: renderTOP
+    parameters:
+      camera: cam_macro
+      geometry: geo_nacre
+      bgcolorr: 0.63
+      bgcolorg: 0.54
+      bgcolorb: 0.48
+      bgcolora: 1
+      resolutionw: =parent.Noctiluca.par.Resolutionw
+      resolutionh: =parent.Noctiluca.par.Resolutionh
+    position: [400, -1000]
+  - name: switch_scene
+    type: switchTOP
+    parameters:
+      index: =op('dissolve').module.mix(parent.Noctiluca.par.Scene.menuIndex, absTime.seconds)[0]
+    position: [1600, 0]
+    inputs:
+    - glsl_medusa
+    - glsl_nacre
+    - glsl_vigil
+    - glsl_vespers
+  - name: constant_dark
+    type: constantTOP
+    parameters:
+      colorr: 0
+      colorg: 0
+      colorb: 0
+      alpha: 0
+      resolutionh: 12
+      format: rgba16float
+    position: [-3000, -400]
+  - name: glsl_dissolve
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_dissolve_pixel
+      computedat: glsl_dissolve_compute
+      format: rgba16float
+    sequences:
+      vec:
+      - name: uMix
+        valuex: =op('dissolve').module.mix(parent.Noctiluca.par.Scene.menuIndex, absTime.seconds)[2]
+    position: [2000, 0]
+    inputs:
+    - switch_scene
+    - switch_next
+  - name: glsl_sky_info
+    type: infoDAT
+    parameters:
+      op: glsl_sky
+    position: [550, -2320]
+    dock: glsl_sky
+    dat_read_only: true
+  - name: feedback_music
+    type: feedbackTOP
+    parameters:
+      top: null_music
+      format: rgba16float
+    position: [-2600, -400]
+    inputs:
+    - constant_dark
+  - name: glsl_sky_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_sky_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [400, -2320]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_sky
+  - name: glsl_nacre_info
+    type: infoDAT
+    parameters:
+      op: glsl_nacre
+    position: [950, -1120]
+    dock: glsl_nacre
+    dat_read_only: true
+  - name: glsl_petal_info
+    type: infoDAT
+    parameters:
+      op: glsl_petal
+    position: [-475, -1120]
+    dock: glsl_petal
+    dat_read_only: true
+  - name: glsl_print_info
+    type: infoDAT
+    parameters:
+      op: glsl_print
+    position: [2875, -120]
+    dock: glsl_print
+    dat_read_only: true
+  - name: glsl_score_info
+    type: infoDAT
+    parameters:
+      op: glsl_score
+    position: [-2925, -120]
+    dock: glsl_score
+    dat_read_only: true
+  - name: glsl_vigil_info
+    type: infoDAT
+    parameters:
+      op: glsl_vigil
+    position: [950, -2320]
+    dock: glsl_vigil
+    dat_read_only: true
+  - name: feedback_gesture
+    type: feedbackTOP
+    parameters:
+      top: null_gesture
+    position: [-3000, -1600]
+    inputs:
+    - rest
+  - name: glsl_medusa_info
+    type: infoDAT
+    parameters:
+      op: glsl_medusa
+    position: [950, -120]
+    dock: glsl_medusa
+    dat_read_only: true
+  - name: glsl_motion_info
+    type: infoDAT
+    parameters:
+      op: glsl_motion
+    position: [-2050, -120]
+    dock: glsl_motion
+    dat_read_only: true
+  - name: glsl_nacre_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_nacre_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [800, -1120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_nacre
+  - name: glsl_print_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_print_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [2725, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_print
+  - name: glsl_score_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_score_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [-3075, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_score
+  - name: glsl_vigil_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_vigil_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [800, -2320]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_vigil
+  - name: select_foresight
+    type: selectTOP
+    position: [-3800, 0]
+  - name: glsl_gesture_info
+    type: infoDAT
+    parameters:
+      op: glsl_gesture
+    position: [-2250, -1320]
+    dock: glsl_gesture
+    dat_read_only: true
+  - name: glsl_medusa_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_medusa_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [800, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_medusa
+  - name: glsl_motion_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_motion_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [-2200, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_motion
+  - name: glsl_petal_vertex
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_petal_vertex.glsl
+      syncfile: true
+      language: glsl
+      extension: vert
+    flags:
+    - viewer
+    position: [-325, -1120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_petal
+  - name: glsl_threads_info
+    type: infoDAT
+    parameters:
+      op: glsl_threads
+    position: [-550, -120]
+    dock: glsl_threads
+    dat_read_only: true
+  - name: glsl_vespers_info
+    type: infoDAT
+    parameters:
+      op: glsl_vespers
+    position: [950, -3320]
+    dock: glsl_vespers
+    dat_read_only: true
+  - name: glsl_dissolve_info
+    type: infoDAT
+    parameters:
+      op: glsl_dissolve
+    position: [2150, -120]
+    dock: glsl_dissolve
+    dat_read_only: true
+  - name: glsl_gesture_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_gesture_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [-2400, -1320]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_gesture
+  - name: glsl_threads_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_threads_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [-400, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_threads
+  - name: glsl_vespers_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_vespers_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [800, -3320]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_vespers
+  - name: glsl_dissolve_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_dissolve_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [2000, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_dissolve
+  - name: glsl_threads_vertex
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/choir/glsl_threads_vertex.glsl
+      syncfile: true
+      language: glsl
+      extension: vert
+    flags:
+    - viewer
+    position: [-250, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_threads
+  - name: glsl_gesture_compute
+    type: textDAT
+    parameters:
+      language: glsl
+    flags:
+    - viewer
+    - -showDocked
+    position: [-2550, -1320]
+    dock: glsl_gesture
+  annotations:
+  - name: animal
+    mode: annotate
+    title: I + V    /    Medusa
+    text: Solo or Choir. Each swimmer has a separate musical voice and a delayed response from bell to tentacle.
+    position: [-650, -290]
+    size: [1800, 980]
+    color: [0.12, 0.32, 0.39]
+    opacity: 0.4
+  - name: arches
+    mode: annotate
+    title: IV    /    Vespers
+    text: Forty bronze bays above a mirror floor. Each hears a different instant of the recording.
+    position: [-100, -3520]
+    size: [1250, 595]
+    color: [0.5, 0.22, 0.1]
+    opacity: 0.4
+  - name: gesture
+    mode: annotate
+    title: Choreography    /    Medusa and Nacre
+    text: Pulses, momentum and the time it takes an impulse to travel through each surface.
+    position: [-3570, -1720]
+    size: [2200, 960]
+    color: [0.33, 0.18, 0.34]
+    opacity: 0.4
+  - name: print
+    mode: annotate
+    title: Print    /    output
+    text: Dissolves use two active scenes only while changing. Light spill, print curve and grain follow the mix.
+    position: [1550, -900]
+    size: [2450, 1250]
+    color: [0.38, 0.25, 0.14]
+    opacity: 0.4
+  - name: score
+    mode: annotate
+    title: Music    /    Foresight
+    text: Input and hit history. Two stages ease the movement while the light keeps a fast attack.
+    position: [-4030, -530]
+    size: [2830, 880]
+    color: [0.12, 0.32, 0.39]
+    opacity: 0.4
+  - name: sea
+    mode: annotate
+    title: III    /    Vigil
+    text: Upper air and mountain pass. The sea reflects the same moving sky.
+    position: [-100, -2520]
+    size: [1250, 595]
+    color: [0.15, 0.23, 0.46]
+    opacity: 0.4
+  - name: shell
+    mode: annotate
+    title: II    /    Nacre
+    text: A fold of pigment on the edge of each porcelain fin. The spiral opens with the bass.
+    position: [-650, -1500]
+    size: [1800, 790]
+    color: [0.53, 0.24, 0.21]
+    opacity: 0.4
 - name: bloom1
   type: bloomTOP
   parameters:
@@ -83,203 +1045,1072 @@ operators:
     minbloomradius: 0.25
     bloomfill: 0.3
     bloomintensity: 0.6
-  position: [1600, 0]
-  size: [130, 90]
+  position: [2000, 0]
   inputs:
   - switch_look
-- name: null_out
-  type: nullTOP
-  position: [2200, 0]
-  size: [130, 90]
-  inputs:
-  - glsl_finish
-- name: glsl_bloom
-  type: glslTOP
-  parameters:
-    pixeldat: glsl_bloom_pixel
-    computedat: glsl_bloom_compute
-    outputresolution: custom
-  position: [600, -1200]
+- name: strata
+  type: baseCOMP
+  position: [600, -800]
+  size: [160, 130]
   inputs:
   - in1
-  - feedback_bloom
+  children:
+  - name: in1
+    type: inTOP
+    parameters:
+      label: =me.name
+    position: [200, 0]
+  - name: out1
+    type: outTOP
+    position: [1000, 0]
+    inputs:
+    - glsl_strata
+  - name: glsl_strata
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_strata_pixel
+      computedat: glsl_strata_compute
+      outputresolution: custom
+      resolutionw: =parent.Visuals.par.Resolutionw
+      resolutionh: =parent.Visuals.par.Resolutionh
+      format: rgba16float
+    position: [600, 0]
+    inputs:
+    - in1
+  - name: glsl_strata_info
+    type: infoDAT
+    parameters:
+      op: glsl_strata
+    flags:
+    - viewer
+    position: [675, -120]
+    dock: glsl_strata
+    dat_read_only: true
+  - name: glsl_strata_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/strata/glsl_strata_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [525, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_strata
+  annotations:
+  - name: annotate1
+    mode: annotate
+    title: Strata
+    text: 'The last twelve seconds as a landscape: every ridge is the spectrum at one moment, the newest at your feet and the oldest at the horizon. in1 is the data texture, out1 the picture.'
+    position: [130, -190]
+    size: [1070, 450]
+    color: [0.45, 0.45, 0.45]
+- name: horizon
+  type: baseCOMP
+  position: [600, 0]
+  size: [160, 130]
+  inputs:
+  - in1
+  children:
+  - name: in1
+    type: inTOP
+    parameters:
+      label: =me.name
+    position: [200, 0]
+  - name: out1
+    type: outTOP
+    position: [1000, 0]
+    inputs:
+    - glsl_horizon
+  - name: glsl_horizon
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_horizon_pixel
+      computedat: glsl_horizon_compute
+      outputresolution: custom
+      resolutionw: =parent.Visuals.par.Resolutionw
+      resolutionh: =parent.Visuals.par.Resolutionh
+      format: rgba16float
+    position: [600, 0]
+    inputs:
+    - in1
+  - name: glsl_horizon_info
+    type: infoDAT
+    parameters:
+      op: glsl_horizon
+    flags:
+    - viewer
+    position: [675, -120]
+    dock: glsl_horizon
+    dat_read_only: true
+  - name: glsl_horizon_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/horizon/glsl_horizon_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [525, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_horizon
+  annotations:
+  - name: annotate1
+    mode: annotate
+    title: Horizon
+    text: A black disc and the light round it. It breathes on the beat, tension heats it, every hit throws a flare from where it sat in the stereo field, and a warning draws a ring in that lands when the moment is due. in1 is the data texture, out1 the picture.
+    position: [130, -190]
+    size: [1070, 450]
+    color: [0.45, 0.45, 0.45]
+- name: incoming
+  type: baseCOMP
+  position: [600, -400]
+  size: [160, 130]
+  inputs:
+  - in1
+  children:
+  - name: in1
+    type: inTOP
+    parameters:
+      label: =me.name
+    position: [200, 0]
+  - name: out1
+    type: outTOP
+    position: [1000, 0]
+    inputs:
+    - glsl_incoming
+  - name: glsl_incoming
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_incoming_pixel
+      computedat: glsl_incoming_compute
+      outputresolution: custom
+      resolutionw: =parent.Visuals.par.Resolutionw
+      resolutionh: =parent.Visuals.par.Resolutionh
+      format: rgba16float
+    position: [600, 0]
+    inputs:
+    - in1
+  - name: glsl_incoming_info
+    type: infoDAT
+    parameters:
+      op: glsl_incoming
+    flags:
+    - viewer
+    position: [675, -120]
+    dock: glsl_incoming
+    dat_read_only: true
+  - name: glsl_incoming_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/incoming/glsl_incoming_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [525, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_incoming
+  annotations:
+  - name: annotate1
+    mode: annotate
+    title: Incoming
+    text: A tunnel through time; the bright ring is now. Outside it the last seconds of the spectrum fly past, inside it the coming beats, bars and phrase close in. in1 is the data texture, out1 the picture.
+    position: [130, -190]
+    size: [1070, 450]
+    color: [0.45, 0.45, 0.45]
+- name: kubricks
+  type: baseCOMP
+  parameters:
+    parentshortcut: Kubricks
+  position: [600, -1600]
+  size: [160, 130]
+  inputs:
+  - in1
+  children:
+  - name: in1
+    type: inTOP
+    parameters:
+      label: foresight data
+    position: [0, 600]
+  - name: cam1
+    type: cameraCOMP
+    position: [2600, -800]
+    children:
+    - name: file1
+      type: fileinPOP
+  - name: out1
+    type: outTOP
+    position: [4400, -400]
+    inputs:
+    - glsl_stage
+  - name: glsl_sim
+    type: glslmultiTOP
+    parameters:
+      pixeldat: glsl_sim_pixel
+      computedat: glsl_sim_compute
+      numcolorbufs: 4
+      outputresolution: custom
+      resolutionh: 66
+      inputfiltertype: nearest
+      filtertype: nearest
+      format: rgba32float
+    sequences:
+      vec:
+      - name: uDt
+        valuex: =min(max(absTime.stepSeconds, 1 / 120), 1 / 20)
+    position: [800, -400]
+    size: [130, 90]
+    inputs:
+    - in1
+    - feedback_pos
+    - feedback_vel
+    - feedback_spin
+    - feedback_kind
+  - name: null_pos
+    type: nullTOP
+    position: [1200, -400]
+    inputs:
+    - glsl_sim
+  - name: rsel_vel
+    type: renderselectTOP
+    parameters:
+      bufferindex: 1
+    position: [1200, -600]
+  - name: rsel_kind
+    type: renderselectTOP
+    parameters:
+      bufferindex: 3
+    position: [1200, -1000]
+  - name: rsel_spin
+    type: renderselectTOP
+    parameters:
+      bufferindex: 2
+    position: [1200, -800]
+  - name: geo_mirror
+    type: geometryCOMP
+    parameters:
+      instancing: true
+      instancecountmode: manual
+      numinstances: 16896
+      material: glsl_mirror
+    position: [2600, -1200]
+    children:
+    - name: grid1
+      type: gridPOP
+      parameters:
+        sizex: 2
+        sizey: 2
+        cols: 2
+        rows: 2
+      flags:
+      - display
+      - render
+  - name: geo_solids
+    type: geometryCOMP
+    parameters:
+      instancing: true
+      instancecountmode: manual
+      numinstances: 16896
+      material: glsl_solids
+    position: [2200, -400]
+    children:
+    - name: grid1
+      type: gridPOP
+      parameters:
+        sizex: 2
+        sizey: 2
+        cols: 2
+        rows: 2
+      flags:
+      - display
+      - render
+  - name: glsl_stage
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_stage_pixel
+      computedat: glsl_stage_compute
+      outputresolution: custom
+      resolutionw: =parent.Visuals.par.Resolutionw
+      resolutionh: =parent.Visuals.par.Resolutionh
+      inputfiltertype: mipmap
+      format: rgba16float
+    position: [4000, -400]
+    inputs:
+    - in1
+    - render_solids
+    - render_mirror
+  - name: glsl_mirror
+    type: glslMAT
+    parameters:
+      vdat: glsl_solids_vertex
+      pdat: glsl_solids_pixel
+    sequences:
+      sampler:
+      - name: sFs
+        top: in1
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      - name: sPos
+        top: null_pos
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      - name: sVel
+        top: rsel_vel
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      - name: sSpin
+        top: rsel_spin
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      - name: sKind
+        top: rsel_kind
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      vec:
+      - name: uView
+        valuex: =parent.Visuals.par.Resolutionw / parent.Visuals.par.Resolutionh
+        valuez: =parent.Visuals.par.Resolutionh
+        valuew: 4
+    position: [2200, -1200]
+  - name: glsl_solids
+    type: glslMAT
+    parameters:
+      vdat: glsl_solids_vertex
+      pdat: glsl_solids_pixel
+    sequences:
+      sampler:
+      - name: sFs
+        top: in1
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      - name: sPos
+        top: null_pos
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      - name: sVel
+        top: rsel_vel
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      - name: sSpin
+        top: rsel_spin
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      - name: sKind
+        top: rsel_kind
+        extendu: hold
+        extendv: hold
+        filter: nearest
+      vec:
+      - name: uView
+        valuex: =parent.Visuals.par.Resolutionw / parent.Visuals.par.Resolutionh
+        valuey: 0
+        valuez: =parent.Visuals.par.Resolutionh
+        valuew: 4
+    position: [2200, -800]
+  - name: prism_scene
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/kubricks/prism_scene.glsl
+      syncfile: true
+      language: glsl
+    position: [0, 1000]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+  - name: feedback_pos
+    type: feedbackTOP
+    parameters:
+      top: null_pos
+    position: [400, -400]
+    inputs:
+    - constant_state
+  - name: feedback_vel
+    type: feedbackTOP
+    parameters:
+      top: rsel_vel
+    position: [400, -600]
+    inputs:
+    - constant_state
+  - name: feedback_kind
+    type: feedbackTOP
+    parameters:
+      top: rsel_kind
+    position: [400, -1000]
+    inputs:
+    - constant_state
+  - name: feedback_spin
+    type: feedbackTOP
+    parameters:
+      top: rsel_spin
+    position: [400, -800]
+    inputs:
+    - constant_state
+  - name: glsl_sim_info
+    type: infoDAT
+    parameters:
+      op: glsl_sim
+    flags:
+    - viewer
+    position: [875, -520]
+    dock: glsl_sim
+    dat_read_only: true
+  - name: render_mirror
+    type: renderTOP
+    parameters:
+      geometry: geo_mirror
+      resolutionw: =parent.Visuals.par.Resolutionw // 2
+      resolutionh: =parent.Visuals.par.Resolutionh // 2
+    position: [3000, -1200]
+  - name: render_solids
+    type: renderTOP
+    parameters:
+      geometry: geo_solids
+      resolutionw: =parent.Visuals.par.Resolutionw
+      resolutionh: =parent.Visuals.par.Resolutionh
+    position: [3000, -400]
+  - name: constant_state
+    type: constantTOP
+    parameters:
+      colorr: 0
+      colorg: 0
+      colorb: 0
+      alpha: 0
+      outputresolution: custom
+      resolutionh: 66
+      format: rgba32float
+    position: [0, -400]
+  - name: glsl_sim_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/kubricks/glsl_sim_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [725, -520]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_sim
+  - name: glsl_stage_info
+    type: infoDAT
+    parameters:
+      op: glsl_stage
+    flags:
+    - viewer
+    position: [4075, -520]
+    dock: glsl_stage
+    dat_read_only: true
+  - name: glsl_mirror_info
+    type: infoDAT
+    parameters:
+      op: glsl_mirror
+    flags:
+    - viewer
+    position: [2200, -1320]
+    dock: glsl_mirror
+    dat_read_only: true
+  - name: glsl_solids_info
+    type: infoDAT
+    parameters:
+      op: glsl_solids
+    flags:
+    - viewer
+    position: [2050, -920]
+    dock: glsl_solids
+    dat_read_only: true
+  - name: glsl_stage_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/kubricks/glsl_stage_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [3925, -520]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_stage
+  - name: glsl_solids_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/kubricks/glsl_solids_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [2200, -920]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_solids
+  - name: glsl_solids_vertex
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/kubricks/glsl_solids_vertex.glsl
+      syncfile: true
+      language: glsl
+      extension: vert
+    flags:
+    - viewer
+    position: [2350, -920]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_solids
+  annotations:
+  - name: annotate1
+    mode: annotate
+    title: Foresight data in
+    text: 'in1 is the data texture. prism_scene holds what the sim, the solids and the stage agree on: where each kind of particle lives in the state pictures, the eye, the colours.'
+    position: [-70, 530]
+    size: [270, 730]
+    color: [0.45, 0.45, 0.45]
+    colorFromNode: true
+  - name: annotate2
+    mode: annotate
+    title: 'Particles: the sim'
+    text: One texel a particle, four pictures of state, each fed back through its own Feedback TOP. Hits, beats and the spectrum make particles; gravity, air, the floor and the crystal move them.
+    position: [-70, -1070]
+    size: [1470, 930]
+    color: [0.45, 0.45, 0.45]
+    colorFromNode: true
+  - name: annotate3
+    mode: annotate
+    title: 'Solids: drawn from the particles, twice'
+    text: 'Every particle is one square facing the eye and the material finds the solid inside it. geo_mirror draws the same scene from under the floor: its image in the floor.'
+    position: [1980, -1390]
+    size: [1220, 1250]
+    color: [0.45, 0.45, 0.45]
+    colorFromNode: true
+  - name: annotate4
+    mode: annotate
+    title: Stage
+    text: The dark and the floor from the same eye, then the floor image and the solids on top.
+    position: [3855, -590]
+    size: [745, 450]
+    color: [0.45, 0.45, 0.45]
+    colorFromNode: true
+- name: null_out
+  type: nullTOP
+  position: [3200, 0]
+  inputs:
+  - switch_out
+- name: polyphony
+  type: baseCOMP
+  parameters:
+    parentshortcut: Folio
+    enableexternaltox: false
+  custom_pars:
+    Folio:
+    - name: Impact
+      style: Float
+      label: Music response
+      default: 1
+      max: 1.6
+      clampMin: true
+      clampMax: true
+      normMax: 1.6
+      help: The strength of unfolding and the flight of the paper and pigment.
+    - name: Scale
+      style: Float
+      label: Sculpture size
+      default: 1
+      min: 0.42
+      max: 1.36
+      clampMin: true
+      clampMax: true
+      normMin: 0.42
+      normMax: 1.36
+      help: Scale both folded forms in Folio. Leave room for the outer leaves to open.
+    - name: Bursts
+      style: Float
+      label: Particle size
+      default: 1
+      max: 1.85
+      clampMin: true
+      clampMax: true
+      normMax: 1.85
+      help: Size of the shapes that each detected onset launches.
+    - name: Orbit
+      style: Float
+      label: Spectral threads
+      default: 1
+      max: 2.0
+      clampMin: true
+      clampMax: true
+      normMax: 2.0
+      help: Width of the fine marks along the orbiting spectrum.
+    - name: Exposure
+      style: Float
+      label: Exposure (EV)
+      startSection: true
+      min: -2.0
+      max: 2.0
+      clampMin: true
+      clampMax: true
+      normMin: -2.0
+      normMax: 2.0
+      help: Trim linear light before the print curve.
+    - name: Glow
+      style: Float
+      label: Light spill
+      default: 0.4
+      max: 1.4
+      clampMin: true
+      clampMax: true
+      normMax: 1.4
+      help: Soft light around the gold leaf and glazed edges.
+    - name: Pixels
+      style: Menu
+      label: Square resolution
+      startSection: true
+      default: '1440'
+      menuNames:
+      - '960'
+      - '1080'
+      - '1440'
+      - '1800'
+      - '2160'
+      help: 'Not used here: the size follows Resolution on the visuals component.'
+      enable: false
+  flags:
+  - showCustomOnly
+  position: [600, -2600]
+  size: [258, 258]
+  color: [0.3, 0.5, 0.9]
+  inputs:
+  - in1
+  children:
+  - name: in1
+    type: inTOP
+    parameters:
+      label: Foresight / out_data
+    position: [-2600, 0]
+    inputs:
+    - select_score
+  - name: out1
+    type: outTOP
+    flags:
+    - display
+    - viewer
+    position: [3400, 0]
+    inputs:
+    - null_out
+  - name: memory
+    type: constantTOP
+    parameters:
+      alpha: 0
+      resolutionh: 6
+      format: rgba32float
+    position: [-2600, -600]
+  - name: cam_lens
+    type: cameraCOMP
+    parameters:
+      tz: 4.8
+      viewanglemethod: vertfov
+      fov: 26.52
+      enableexternaltox: false
+    position: [0, 200]
+    children:
+    - name: file1
+      type: fileinPOP
+  - name: null_out
+    type: nullTOP
+    position: [3000, 0]
+    inputs:
+    - glsl_print
+  - name: bloom_rim
+    type: bloomTOP
+    parameters:
+      preblacklevel: 0.88
+      minbloomradius: 0.17
+      bloomfill: 0.22
+      bloomintensity: =parent.Folio.par.Glow
+      format: rgba16float
+    position: [1600, 0]
+    inputs:
+    - glsl_lens
+  - name: geo_folio
+    type: geometryCOMP
+    parameters:
+      material: =parent.Folio.op('glsl_solids')
+      enableexternaltox: false
+    position: [0, -200]
+    children:
+    - name: cards
+      type: gridPOP
+      parameters:
+        surftype: triangles
+        cols: 2
+        rows: 2
+        slices: 61440
+        normal: none
+        texture: none
+      position: [-400, 0]
+    - name: null_cards
+      type: nullPOP
+      position: [200, 0]
+      inputs:
+      - cards
+    annotations:
+    - name: mesh
+      mode: annotate
+      title: The paper and the particles
+      text: Quads 24576 through 43007 make the folded surfaces. Other quads carry the released pigment.
+      position: [-508, -98]
+      size: [963, 397]
+      color: [0.12, 0.32, 0.39]
+      opacity: 0.4
+  - name: glsl_lens
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_lens_pixel
+      computedat: glsl_lens_compute
+      format: rgba16float
+    position: [1000, 0]
+    inputs:
+    - render_poly
+    - null_score
+  - name: glsl_music
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_music_pixel
+      computedat: glsl_music_compute
+      premultrgbbyalpha: false
+      outputresolution: custom
+      resolutionh: 6
+      format: rgba32float
+    sequences:
+      vec:
+      - name: uClock
+        valuex: =absTime.stepSeconds
+        valuey: =parent.Folio.par.Impact
+    position: [-1800, 0]
+    inputs:
+    - in1
+    - feedback_score
+  - name: glsl_print
+    type: glslTOP
+    parameters:
+      pixeldat: glsl_print_pixel
+      computedat: glsl_print_compute
+    sequences:
+      vec:
+      - name: uExposure
+        valuex: =parent.Folio.par.Exposure
+    position: [2400, 0]
+    inputs:
+    - bloom_rim
+  - name: null_score
+    type: nullTOP
+    position: [-1200, 0]
+    inputs:
+    - glsl_music
+  - name: glsl_solids
+    type: glslMAT
+    parameters:
+      vdat: glsl_solids_vertex
+      pdat: glsl_solids_pixel
+      postmultalpha: false
+      cullface: neither
+    sequences:
+      sampler:
+      - name: sScore
+        top: null_score
+        extendu: hold
+        extendv: hold
+        filter: linear
+      vec:
+      - name: uInstrument
+        valuex: =int(parent.Visuals.par.Resolutionh.eval())
+        valuey: =parent.Folio.par.Scale
+        valuez: =parent.Folio.par.Bursts
+        valuew: =parent.Folio.par.Orbit
+    position: [-400, -200]
+  - name: render_poly
+    type: renderTOP
+    parameters:
+      camera: cam_lens
+      geometry: geo_folio
+      antialias: aa1
+      bgcolora: 1
+      resolutionw: =int(parent.Visuals.par.Resolutionw.eval())
+      resolutionh: =int(parent.Visuals.par.Resolutionh.eval())
+    position: [400, -200]
+  - name: select_score
+    type: selectTOP
+    position: [-3000, 0]
+  - name: feedback_score
+    type: feedbackTOP
+    parameters:
+      top: null_score
+    position: [-2200, -600]
+    inputs:
+    - memory
+  - name: glsl_lens_info
+    type: infoDAT
+    parameters:
+      op: glsl_lens
+    position: [1150, -120]
+    dock: glsl_lens
+    dat_read_only: true
+  - name: glsl_lens_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/polyphony/glsl_lens_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [1000, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_lens
+  - name: glsl_music_info
+    type: infoDAT
+    parameters:
+      op: glsl_music
+    position: [-1650, -120]
+    dock: glsl_music
+    dat_read_only: true
+  - name: glsl_print_info
+    type: infoDAT
+    parameters:
+      op: glsl_print
+    position: [2550, -120]
+    dock: glsl_print
+    dat_read_only: true
+  - name: glsl_music_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/polyphony/glsl_music_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [-1800, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_music
+  - name: glsl_print_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/polyphony/glsl_print_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [2400, -120]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_print
+  - name: glsl_solids_info
+    type: infoDAT
+    parameters:
+      op: glsl_solids
+    position: [-550, -320]
+    dock: glsl_solids
+    dat_read_only: true
+  - name: glsl_lens_compute
+    type: textDAT
+    parameters:
+      language: glsl
+    flags:
+    - viewer
+    - -showDocked
+    position: [850, -120]
+    dock: glsl_lens
+  - name: glsl_solids_pixel
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/polyphony/glsl_solids_pixel.glsl
+      syncfile: true
+      language: glsl
+      extension: frag
+    flags:
+    - viewer
+    position: [-400, -320]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_solids
+  - name: glsl_music_compute
+    type: textDAT
+    parameters:
+      language: glsl
+    flags:
+    - viewer
+    - -showDocked
+    position: [-1950, -120]
+    dock: glsl_music
+  - name: glsl_print_compute
+    type: textDAT
+    parameters:
+      language: glsl
+    flags:
+    - viewer
+    - -showDocked
+    position: [2250, -120]
+    dock: glsl_print
+  - name: glsl_solids_vertex
+    type: textDAT
+    parameters:
+      file: embody/project1/visuals/polyphony/glsl_solids_vertex.glsl
+      syncfile: true
+      language: glsl
+      extension: vert
+    flags:
+    - viewer
+    position: [-250, -320]
+    color: [0.9, 0.3, 0.4]
+    tags:
+    - glsl
+    dock: glsl_solids
+  annotations:
+  - name: discipline
+    mode: annotate
+    title: 03    /    Lens
+    text: Focal falloff, light spill and the print curve. Square output.
+    position: [900, -750]
+    size: [2870, 1150]
+    color: [0.4, 0.11, 0.2]
+    opacity: 0.4
+  - name: ensemble
+    mode: annotate
+    title: 02   /   Folio
+    text: Two groups of individually folded leaves. Loose fragments carry the momentum of each hit.
+    position: [-760, -1070]
+    size: [1560, 1630]
+    color: [0.32, 0.17, 0.4]
+    opacity: 0.4
+  - name: rhythm
+    mode: annotate
+    title: 01    /    Music
+    text: Foresight onsets, spectrum, stored launch state and damped motion.
+    position: [-3130, -1080]
+    size: [2220, 1460]
+    color: [0.08, 0.29, 0.39]
+    opacity: 0.4
+- name: switch_out
+  type: switchTOP
+  parameters:
+    index: =max(0, parent.Visuals.par.Look.menuIndex - 4)
+  position: [2800, 0]
+  inputs:
+  - glsl_finish
+  - choir
+  - polyphony
 - name: viz_common
   type: textDAT
   parameters:
     file: embody/project1/visuals/viz_common.glsl
+    syncfile: true
+    language: glsl
   position: [-800, -400]
+  color: [0.9, 0.3, 0.4]
+  tags:
+  - glsl
 - name: glsl_finish
   type: glslTOP
   parameters:
     pixeldat: glsl_finish_pixel
     computedat: glsl_finish_compute
+    resolutionw: =parent.Visuals.par.Resolutionw
+    resolutionh: =parent.Visuals.par.Resolutionh
+    format: rgba16float
   sequences:
     vec:
     - name: uFrame
       valuex: =absTime.frame % 4096
-  position: [1800, 0]
+  position: [2400, 0]
   inputs:
   - bloom1
-- name: glsl_strata
-  type: glslTOP
-  parameters:
-    pixeldat: glsl_strata_pixel
-    computedat: glsl_strata_compute
-    outputresolution: custom
-  position: [600, -800]
-  inputs:
-  - in1
 - name: switch_look
   type: switchTOP
   parameters:
     index: =parent.Visuals.par.Look.menuIndex
-  position: [1400, 0]
-  size: [130, 90]
+  position: [1600, 0]
   inputs:
-  - glsl_horizon
-  - glsl_incoming
-  - glsl_strata
-  - glsl_bloom
-- name: glsl_horizon
-  type: glslTOP
-  parameters:
-    pixeldat: glsl_horizon_pixel
-    computedat: glsl_horizon_compute
-    outputresolution: custom
-  position: [600, 0]
-  inputs:
-  - in1
-- name: glsl_incoming
-  type: glslTOP
-  parameters:
-    pixeldat: glsl_incoming_pixel
-    computedat: glsl_incoming_compute
-    outputresolution: custom
-  position: [600, -400]
-  inputs:
-  - in1
-- name: constant_black
-  type: constantTOP
-  parameters:
-    colorr: 0
-    colorg: 0
-    colorb: 0
-    outputresolution: custom
-    resolutionw: =parent.Visuals.par.Resolutionw
-    resolutionh: =parent.Visuals.par.Resolutionh
-    format: rgba16float
-  position: [0, -1200]
-  size: [130, 90]
-- name: feedback_bloom
-  type: feedbackTOP
-  parameters:
-    top: glsl_bloom
-  position: [200, -1200]
-  size: [130, 90]
-  inputs:
-  - constant_black
-- name: glsl_bloom_info
-  type: infoDAT
-  parameters:
-    op: glsl_bloom
-  position: [675, -1320]
-  dock: glsl_bloom
-  dat_read_only: true
-- name: glsl_bloom_pixel
-  type: textDAT
-  parameters:
-    file: embody/project1/visuals/glsl_bloom_pixel.glsl
-    extension: frag
-  flags:
-  - viewer
-  position: [525, -1320]
-  dock: glsl_bloom
+  - horizon
+  - incoming
+  - strata
+  - bloom
+  - kubricks
 - name: glsl_finish_info
   type: infoDAT
   parameters:
     op: glsl_finish
-  position: [1875, -120]
+  flags:
+  - viewer
+  position: [2475, -120]
   dock: glsl_finish
-  dat_read_only: true
-- name: glsl_strata_info
-  type: infoDAT
-  parameters:
-    op: glsl_strata
-  position: [675, -920]
-  dock: glsl_strata
   dat_read_only: true
 - name: glsl_finish_pixel
   type: textDAT
   parameters:
     file: embody/project1/visuals/glsl_finish_pixel.glsl
+    syncfile: true
+    language: glsl
     extension: frag
   flags:
   - viewer
-  position: [1725, -120]
+  position: [2325, -120]
+  color: [0.9, 0.3, 0.4]
+  tags:
+  - glsl
   dock: glsl_finish
-- name: glsl_horizon_info
-  type: infoDAT
-  parameters:
-    op: glsl_horizon
-  position: [675, -120]
-  dock: glsl_horizon
-  dat_read_only: true
-- name: glsl_strata_pixel
-  type: textDAT
-  parameters:
-    file: embody/project1/visuals/glsl_strata_pixel.glsl
-    extension: frag
-  flags:
-  - viewer
-  position: [525, -920]
-  dock: glsl_strata
-- name: glsl_horizon_pixel
-  type: textDAT
-  parameters:
-    file: embody/project1/visuals/glsl_horizon_pixel.glsl
-    extension: frag
-  flags:
-  - viewer
-  position: [525, -120]
-  dock: glsl_horizon
-- name: glsl_incoming_info
-  type: infoDAT
-  parameters:
-    op: glsl_incoming
-  position: [675, -520]
-  dock: glsl_incoming
-  dat_read_only: true
-- name: glsl_incoming_pixel
-  type: textDAT
-  parameters:
-    file: embody/project1/visuals/glsl_incoming_pixel.glsl
-    extension: frag
-  flags:
-  - viewer
-  position: [525, -520]
-  dock: glsl_incoming
 annotations:
 - name: annotate1
   mode: annotate
   title: Foresight data in
-  text: in1 is the data texture from the component (wire its out_data here). viz_common holds the helpers every look includes after foresight_glsl.
+  text: in1 is the data texture from the component (wire its out_data here). viz_common holds the helpers that Horizon, Incoming, Strata, Bloom and Golden Kubricks include after foresight_glsl.
   position: [-870, -470]
   size: [270, 730]
   color: [0.45, 0.45, 0.45]
   colorFromNode: true
 - name: annotate2
   mode: annotate
-  title: 'Looks: one shader each'
-  text: Each look reads only the data texture. Bloom also reads its own last frame through feedback_bloom. Look picks which one is drawn.
-  position: [-70, -1390]
-  size: [945, 1650]
+  title: 'Looks: one component each'
+  text: 'Each look is its own component: in1 takes the data texture, out1 gives the picture. Bloom keeps its last frame in a feedback loop inside. Medusa Choir and Polyphony finish their own picture; the other five share the finish. Look picks the one that is drawn, and only that one cooks.'
+  position: [530, -2670]
+  size: [460, 2970]
   color: [0.45, 0.45, 0.45]
   colorFromNode: true
 - name: annotate3
   mode: annotate
-  title: Finish, shared
-  text: A bloom, then a filmic curve, vignette and grain. The looks write linear light as bright as they like.
-  position: [1330, -190]
-  size: [1270, 450]
+  title: Finish, shared, and out
+  text: 'For Horizon, Incoming, Strata, Bloom and Golden Kubricks: a bloom, then a filmic curve, vignette and grain; those looks write linear light as bright as they like. switch_out takes the finish, or Medusa Choir or Polyphony as they come.'
+  position: [1530, -190]
+  size: [2270, 450]
   color: [0.45, 0.45, 0.45]
   colorFromNode: true

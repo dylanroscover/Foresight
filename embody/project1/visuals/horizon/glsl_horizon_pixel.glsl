@@ -2,8 +2,8 @@
 // it breathes on the beat, tension heats it, every hit throws a flare from where it sat in the stereo field,
 // a warning draws a ring in from the dark that lands on the disc exactly when the moment is due, and the moment lets go.
 #define FS_TEX sTD2DInputs[0]
-#include <../foresight/foresight_glsl>
-#include <viz_common>
+#include <../../foresight/foresight_glsl>
+#include <../viz_common>
 
 out vec4 fragColor;
 

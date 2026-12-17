@@ -1040,3 +1040,89 @@ with sound.
 
 One trap: nothing asks a look to cook unless a viewer, a recorder or a script does, so its feedback loop stands
 still between captures. Judged that way, Bloom looked broken for four attempts.
+
+## From Prism to Golden Kubricks, a particle look (2026-12-15 to 12-16)
+
+Asked for: a geometric look made of primitives, colourful, in large particle systems that show the music directly
+and obviously, with scale and rotation that react, moving as a good particle system does, with clear hierarchy,
+contrast and detail, square. Built as `/project1/visuals/prism`, the fifth entry in `Look`, under the name Prism.
+
+The first version was neon on black: a glass crystal, glowing bevelled solids, a mirror floor with a polar grid.
+The owner's verdict: "it's good but the graphics are feeling generic, like they are stock imagery. movement is good
+but the edm vibe is cheesy." A first repaint, the same scene in matte pigments on a grey sweep, still read as
+stock: catalogue solids on a studio backdrop.
+
+The second version kept the sim and changed what is seen: flat painted card on a sheet of white paper seen from
+about 20 degrees above, one low lamp, and the cast shadows doing the drawing (a second pass drew every solid's
+shadow into a picture of the floor); the figure was sixteen hoops on one axle. Measured on that version:
+the owner's session held 60 frames a second with it, and the picture followed the rise of the low end 4 frames
+(67 ms) after it in the file, where the neon version also sat. The owner rejected it: "it looks worse, durty, bad
+composition, flat, boring ... missing our high end 3d". That version no longer exists.
+
+Then back to the first version, its styling taken away one family at a time to find what read as stock. It was
+the glowing outlines on every face. Under them the solids are smooth, glossy and bevelled, and that stays.
+
+The focal point. The crystal did not fit a swarm of small solids. A formation of 96 small jewels in its place had
+no focal point (the owner: "it's just too busy now"). One cube of 27 jewels did.
+
+The palette went to gold, white and black, with stones, and the look was renamed Golden Kubricks (`kubricks`).
+
+What is seen now:
+- About 17,000 bevelled solids over a black mirror floor, in gold, white and black.
+- The centre: one cube of 27 jewels. On every beat one slice turns a quarter and settles, and
+  the turns add up, so the cube scrambles as the music plays. Each side of the whole cube is a different stone set
+  in gold frames: white marble, black marble veined with gold, polished gold, brushed brass, mother of pearl, onyx.
+  Each jewel belongs to a part of the spectrum: it stands out from the cube as far as that part is loud and carries
+  a gold inlay square that grows with it. The cube lands on the beat and rolls a quarter through the air on each
+  one, moving up and down with the music.
+- The camera works in shots (orbit, wide, close up, telephoto, top down, drone, low, dolly, zoom), cut on the
+  song's key moments.
+- A low hit throws gold cubes from the middle, a mid hit white solids from the side it sounded on, a high hit small
+  gold pieces from above. Every beat sends out a ring of pearls. Each of the 64 bands is a black column capped in
+  gold and a sparse fountain of cut stones.
+- A warning draws a line closing on the ring and pulls the cube's joints tight; the moment throws the jewels apart
+  before they come back together.
+
+How: 16,896 particles, one texel each, in four state pictures stepped by a shader (`glsl_sim`). A GLSL material
+draws each as one square facing the eye and ray-casts the bevelled solid inside it, with depth written per pixel.
+A second pass draws the scene's image in the floor. The cube's state, each jewel's place and a quaternion, lives in
+one row of the same state pictures, and a quarter turn is committed on every beat. No TouchDesigner camera or
+lights. Its GPU time has not been measured for this version.
+
+### Seven looks in one component (2026-12-16)
+The seven looks are now in one component, `/project1/visuals`, each in a base COMP of its own: `horizon`,
+`incoming`, `strata`, `bloom`, `kubricks`, `choir`, `polyphony`. `Look` picks one and only the picked look cooks.
+`Resolution` on `visuals` sets the output size of every look. Horizon,
+Incoming, Strata, Bloom and Golden Kubricks share the bloom and finishing pass, which Prism went round; Medusa Choir and
+Polyphony finish their own picture and carry their own parameters. Those two were built by another author:
+Medusa Choir is scene V of a five-scene piece (the others Medusa, Nacre, Vigil and Vespers, picked with its
+`Scene`), 30 jellyfish of which the four big ones follow kick, snare, bass and hat, fourteen split the spectrum and
+twelve follow the notes C to B; its Choir scene draws about 1.44 million points and needs a strong GPU. Polyphony
+is two groups of individually folded leaves, blue and vermilion, in cyanotype, vermilion and metal leaf on paper;
+low and mid hits open the leaves, and hits throw ink, paper and brass flecks that carry the momentum of each hit.
+
+### Strata and Bloom reworked (2026-12-16)
+Strata: besides the ridge on every half beat there are three finer ridges between each pair, the ridges bend
+smoothly between bands, their edges are antialiased, each band draws a fold down the slope, and the sun sets behind
+the land. Bloom: the ink is petal colours (rose, hot pink, magenta, orchid, violet) round a cream-yellow heart,
+deepening to plum and indigo as it travels. The GPU times under Example visuals were measured before this.
+
+### A global shortcut, version 0.9.1 (2026-12-16)
+The listener component has the global shortcut `Foresight`, so a parameter in any network can read
+`op.Foresight.Value('beat_phase')` (any of the 76 channels by name), `op.Foresight.Tension`, `.Bpm`, `.Confidence`
+and `.Warning`; `op.Foresight.ToNext('phrase')` and `.Events()` work as before. `Value()` raises an error that names
+the channel when there is none of that name. The CHOP outputs (`out_main`, `out_chans`) are still there to wire.
+Engine version 0.9.1.
+
+### Golden Kubricks, the explosion, live input (2026-12-16, evening)
+The look is renamed Golden Kubricks (`kubricks`). A really big moment (a build that lands, the low end coming back,
+the largest of the rest) blows the cube apart: every jewel is thrown out along its own line, some further than
+others, hangs, and is drawn back in about 1.3 seconds, with a small squeeze as the cube closes. `Resolution` on
+`visuals` now sets the output size of all seven looks; the three that were built square render at any shape.
+The listener component gained a fuller live input from another author (a device menu, a monitor to `Destination`,
+buffers, gain); `Refresh Inputs` and `Refresh Outputs` now also update their menus. Tried by the owner with music
+through a virtual audio cable. In the panel's score the hit marks changed width as they scrolled (one column of
+history is 2.65 pixels wide and each pixel took one reading); each pixel now takes four readings across its width.
+
+Not done: a soak; only two tracks were looked at in recordings; the README's montage clip shows the cube look
+before the explosion was added.

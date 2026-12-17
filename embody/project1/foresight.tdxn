@@ -1,6 +1,6 @@
 format: tdxn
 version: '2.2'
-build: 8
+build: 9
 generator: Embody/6.3.16
 td_build: 099.2025.33550
 network_path: /project1/foresight
@@ -54,29 +54,123 @@ custom_pars:
     menuLabels:
     - Audio File
     - Live Input
-    help: 'Where the sound comes from: the audio file below, or this computer''s default audio input.'
+    help: Choose a track or a live recording device. Set the playback destination and live monitoring on Output.
   - name: File
     style: File
+    startSection: true
     default: engine/tracks/techno-alex_beroza-art_now.mp3
-    help: The track to play when Source is Audio File. It is also sent to the default audio output. A change starts the track from its beginning and resets the listener.
+    help: Choose an audio file. A track change starts the file from the beginning and resets the listener.
+    enableExpr: me.par.Source.eval() == 'file'
   - name: Folder
     style: Folder
     label: Tracks Folder
     default: engine/tracks
     help: A folder of tracks to choose from in the Track menu.
+    enableExpr: me.par.Source.eval() == 'file'
   - name: Track
     style: StrMenu
     menuSource: tdu.TableMenu(me.op('folder_tracks'), nameCol='path', labelCol='name')
     help: Pick a track from Tracks Folder without opening a file dialog. It sets File.
+    enableExpr: me.par.Source.eval() == 'file'
     value: ~me.par.File
   - name: Play
     style: Toggle
     default: true
     help: Play or pause the audio file.
+    enableExpr: me.par.Source.eval() == 'file'
     value: false
   - name: Restart
     style: Pulse
     help: Start the audio file from its beginning and make the listener forget what it heard.
+    enableExpr: me.par.Source.eval() == 'file'
+  - name: Inputdevice
+    style: Menu
+    label: Input Device
+    startSection: true
+    default: default
+    menuNames:
+    - default
+    help: Choose a recording device or virtual cable. Default follows the system recording device. Use Refresh Inputs after plugging in a device.
+    enableExpr: me.par.Source.eval() == 'device'
+    enable: false
+  - name: Refreshinputs
+    style: Pulse
+    label: Refresh Inputs
+    help: Rescan recording devices, including newly connected audio interfaces and virtual cables.
+    enableExpr: me.par.Source.eval() == 'device'
+    enable: false
+  - name: Inputformat
+    style: Menu
+    label: Channels
+    default: mono
+    menuNames:
+    - mono
+    - stereo
+    menuLabels:
+    - Mono
+    - Stereo
+    help: Choose Mono for one microphone or Stereo for a music feed with left and right channels.
+    enableExpr: me.par.Source.eval() == 'device'
+    enable: false
+  - name: Inputrate
+    style: Menu
+    label: Sample Rate
+    default: hz44100
+    menuNames:
+    - hz44100
+    - hz48000
+    menuLabels:
+    - 44.1 kHz
+    - 48 kHz
+    help: Match the input device. The listener accepts 44,100 and 48,000 samples per second.
+    enableExpr: me.par.Source.eval() == 'device'
+    enable: false
+  - name: Inputbuffer
+    style: Int
+    label: Input Buffer (ms)
+    default: 100
+    min: 10.0
+    max: 500.0
+    clampMin: true
+    clampMax: true
+    normMin: 10.0
+    normMax: 200.0
+    help: Capture buffer in milliseconds. Larger buffers can prevent dropouts but add latency.
+    enableExpr: me.par.Source.eval() == 'device'
+    enable: false
+  - name: Inputgain
+    style: Float
+    label: Input Gain (dB)
+    min: -60.0
+    max: 24.0
+    clampMin: true
+    clampMax: true
+    normMin: -24.0
+    normMax: 24.0
+    help: Adjust the live signal before analysis and monitoring. Zero keeps its original level. Reduce gain if the signal clips.
+    enableExpr: me.par.Source.eval() == 'device'
+    enable: false
+  - name: Inputmute
+    style: Toggle
+    label: Mute Input
+    help: Silence the live signal going to both the listener and the monitor. To silence playback alone, use Mute on the Output page.
+    enableExpr: me.par.Source.eval() == 'device'
+    enable: false
+  - name: Inputlevel
+    style: Float
+    label: Level (dBFS)
+    default: -96
+    min: -96.0
+    max: 24.0
+    clampMin: true
+    clampMax: true
+    normMin: -60.0
+    normMax: 0.0
+    readOnly: true
+    help: RMS of the louder channel after input gain. Silence reads -96. Leave headroom below 0 for peaks.
+    enableExpr: me.par.Source.eval() == 'device'
+    enable: false
+    value: =max(-96.0, 20.0 * math.log10(max(1e-6, max((float(c) for c in me.op('input_rms').chans()), default=0.0)))) if me.par.Source == 'device' else -96.0
   - name: Active
     style: Toggle
     label: Listen
@@ -92,6 +186,51 @@ custom_pars:
     startSection: true
     default: engine/td/ForesightTOP.dll
     help: The Foresight operator file (ForesightTOP.dll). Point this at it if the folder moves.
+  Output:
+  - name: Destination
+    style: Menu
+    default: default
+    menuNames:
+    - default
+    help: Choose speakers, headphones or a playback interface. Default follows Windows. For live monitoring choose a different destination from the capture path.
+  - name: Refreshoutputs
+    style: Pulse
+    label: Refresh Outputs
+    help: Rescan playback devices after connecting an interface, display or headphones.
+  - name: Volume
+    style: Float
+    startSection: true
+    default: 1
+    clampMin: true
+    clampMax: true
+    help: Playback level from 0 (silent) to 1 (original volume). The signal used for analysis stays the same.
+  - name: Mute
+    style: Toggle
+    help: Silence file playback and live monitoring while analysis and transport keep running.
+  - name: Pan
+    style: Float
+    default: 0.5
+    clampMin: true
+    clampMax: true
+    help: Move playback left or right. The center is 0.5. The listener still hears both channels.
+  - name: Monitorlive
+    style: Toggle
+    label: Monitor Live Input
+    startSection: true
+    help: Play the live input through Destination. Leave off if you already hear the source. Use headphones for microphones and avoid routing a cable back into itself.
+    enableExpr: me.par.Source.eval() == 'device'
+    enable: false
+  - name: Outputbuffer
+    style: Int
+    label: Output Buffer (ms)
+    default: 150
+    min: 10.0
+    max: 500.0
+    clampMin: true
+    clampMax: true
+    normMin: 10.0
+    normMax: 200.0
+    help: Playback buffer in milliseconds. Raise it for dropouts. If the visuals run ahead, adjust Delay on the Clock page.
   Clock:
   - name: Bpm
     style: Float
@@ -176,7 +315,7 @@ custom_pars:
   About:
   - name: Version
     style: Str
-    default: 0.9.0
+    default: 0.9.1
     readOnly: true
     help: The version of this component.
   - name: Build
@@ -198,6 +337,7 @@ parameters:
   repocomp: =me
   top: ./out1
   parentshortcut: Foresight
+  opshortcut: Foresight
   enableexternaltox: false
 sequences:
   ext:
@@ -239,6 +379,25 @@ operators:
   position: [3200, -1000]
   inputs:
   - select_main
+- name: input_rms
+  type: analyzeCHOP
+  parameters:
+    function: rmspower
+    autoexportroot: =parent()
+  position: [400, -200]
+  size: [130, 90]
+  inputs:
+  - live_gain
+- name: live_gain
+  type: mathCHOP
+  parameters:
+    interppars: true
+    gain: =0.0 if parent.Foresight.par.Inputmute else 10.0 ** (parent.Foresight.par.Inputgain.eval() / 20.0)
+    autoexportroot: =parent()
+  position: [0, 200]
+  size: [130, 90]
+  inputs:
+  - audiodevin1
 - name: null_data
   type: nullTOP
   position: [2800, 600]
@@ -367,8 +526,12 @@ operators:
   type: audiodeviceinCHOP
   parameters:
     active: =parent.Foresight.par.Source == 'device'
+    device: =parent.Foresight.par.Inputdevice.eval()
+    format: =parent.Foresight.par.Inputformat.eval()
+    rate: =48000 if parent.Foresight.par.Inputrate == 'hz48000' else 44100
+    bufferlength: =parent.Foresight.par.Inputbuffer.eval() / 1000.0
     autoexportroot: =parent()
-  position: [0, 200]
+  position: [-400, 200]
   size: [130, 90]
 - name: info_events
   type: infoDAT
@@ -412,12 +575,16 @@ operators:
 - name: audiodevout1
   type: audiodeviceoutCHOP
   parameters:
-    active: =parent.Foresight.par.Source == 'file'
+    active: =parent.Foresight.par.Source == 'file' or (parent.Foresight.par.Source == 'device' and parent.Foresight.par.Monitorlive.eval())
+    device: =parent.Foresight.par.Destination.eval()
+    bufferlength: =parent.Foresight.par.Outputbuffer.eval() / 1000.0
+    volume: =0.0 if parent.Foresight.par.Mute else parent.Foresight.par.Volume.eval()
+    pan: =parent.Foresight.par.Pan.eval()
     autoexportroot: =parent()
-  position: [400, 600]
+  position: [800, 600]
   size: [130, 90]
   inputs:
-  - audiofilein1
+  - switch_source
 - name: audiofilein1
   type: audiofileinCHOP
   parameters:
@@ -707,7 +874,7 @@ operators:
     allextensions: false
     audioextensions: true
     callbacks: ''
-  position: [800, 600]
+  position: [-400, 600]
   size: [130, 90]
   dat_read_only: true
 - name: foresight_ext
@@ -727,7 +894,7 @@ operators:
   size: [130, 90]
   inputs:
   - audiofilein1
-  - audiodevin1
+  - live_gain
 - name: foresight_glsl
   type: textDAT
   parameters:
@@ -741,7 +908,7 @@ operators:
   parameters:
     fromop: =parent()
     op: ..
-    pars: Tapbar Tapphrase Reset Restart File Source Openpanel
+    pars: Tapbar Tapphrase Reset Restart File Source Openpanel Refreshinputs Refreshoutputs Inputdevice Inputformat Inputrate
     builtin: false
     file: embody/project1/foresight/parexec_pulses.py
     syncfile: true
@@ -796,10 +963,10 @@ operators:
 annotations:
 - name: annotate1
   mode: annotate
-  title: Audio in
-  text: The song from a file, or this computer's audio input. null_audio is what the listener hears. folder_tracks lists the tracks for the Track menu.
-  position: [-70, 130]
-  size: [1070, 730]
+  title: Audio input and playback
+  text: Input gain feeds the live meter and the listener. The selected source splits to null_audio for analysis and audiodevout1 for playback. Monitor Live Input is off by default. Volume and Mute affect playback only.
+  position: [-470, -270]
+  size: [1470, 1130]
   color: [0.45, 0.45, 0.45]
   colorFromNode: true
 - name: annotate2

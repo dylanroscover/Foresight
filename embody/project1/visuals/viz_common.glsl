@@ -7,8 +7,11 @@ vec2 hash22(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973))
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 float sat(float x) { return clamp(x, 0.0, 1.0); }
 
-// centred coordinates: y runs -0.5 to 0.5, x by the picture's shape
+// centred coordinates: y runs -0.5 to 0.5, x by the picture's shape. a material has no picture of its own to measure:
+// it defines VIZ_NO_OUTPUT_INFO before including this
+#ifndef VIZ_NO_OUTPUT_INFO
 vec2 viz_centred() { vec2 r = uTDOutputInfo.res.zw; return (gl_FragCoord.xy - 0.5 * r) / r.y; }
+#endif
 
 // the three colours tension runs through, as on the panel: cobalt, magenta, orange
 const vec3 VIZ_COBALT = vec3(0.04, 0.22, 1.0), VIZ_MAGENTA = vec3(1.0, 0.06, 0.48), VIZ_ORANGE = vec3(1.0, 0.42, 0.04);
