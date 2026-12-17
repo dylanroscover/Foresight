@@ -563,6 +563,21 @@ operators:
       - name: uWater
         valuex: =op('dissolve').module.timebase(absTime.seconds)
         valuey: =parent.Noctiluca.par.Camera
+      - name: uCamX
+        valuex: =op('cam_macro').worldTransform[0, 0]
+        valuey: =op('cam_macro').worldTransform[1, 0]
+        valuez: =op('cam_macro').worldTransform[2, 0]
+        valuew: =op('cam_macro').par.fov
+      - name: uCamY
+        valuex: =op('cam_macro').worldTransform[0, 1]
+        valuey: =op('cam_macro').worldTransform[1, 1]
+        valuez: =op('cam_macro').worldTransform[2, 1]
+        valuew: =1 if op('cam_macro').par.viewanglemethod.eval() == 'horzfov' else 0
+      - name: uCamP
+        valuex: =op('cam_macro').worldTransform[0, 3]
+        valuey: =op('cam_macro').worldTransform[1, 3]
+        valuez: =op('cam_macro').worldTransform[2, 3]
+        valuew: 0
     position: [800, 0]
     inputs:
     - render_drift

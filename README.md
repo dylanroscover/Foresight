@@ -104,6 +104,8 @@ in shots as in Golden Kubricks and floats all the while, as if suspended in wate
 to the new shot, speeding up and slowing down gradually, instead of cutting. The shots come from every side: round the
 group, from behind it back toward the lead, between the animals, and wide, where the school round the thirty keeps the
 picture open. The school sits where the composed view never looks, so `Camera Shots` off keeps that view as it was.
+The water is seen through the same camera: its shafts of light come from one direction, and its haze and drifting
+motes stay where they are as the camera moves.
 
 <sub>Music: "Keep The Party Rocking" by Platinum Butterfly (F_Fact), built on "Power Music" by Donnie Ozone,
 <a href="http://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, from <a href="https://ccmixter.org/files/F_Fact/46526">ccMixter</a>.</sub>
