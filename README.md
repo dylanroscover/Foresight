@@ -22,7 +22,7 @@ list and a single texture that any shader can read by name.
 
 All seven looks, with sound:
 
-https://github.com/user-attachments/assets/6ba8ed43-84dc-46d9-865d-342f4df434da
+https://github.com/user-attachments/assets/4dabf41a-3702-415f-93e9-bcbdd6f0caea
 
 ## Why it is different
 
@@ -43,7 +43,7 @@ https://github.com/user-attachments/assets/6ba8ed43-84dc-46d9-865d-342f4df434da
 
 The component's own panel, drawn from the same texture your shaders get. With sound:
 
-https://github.com/user-attachments/assets/f13178de-28c0-4a6f-bb8f-f118d6001c2d
+https://github.com/user-attachments/assets/935c78da-c333-4ca9-82d0-d1820476b63e
 
 - **The clock.** Tempo, confidence, beat phase, beat in the bar, bar in the phrase, and the time to the next of each.
 - **Hits.** Low, mid and high, each with strength, size, novelty, place in the bar, stereo place and length.
