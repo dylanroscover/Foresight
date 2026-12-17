@@ -22,7 +22,7 @@ list and a single texture that any shader can read by name.
 
 All seven looks, with sound:
 
-https://github.com/user-attachments/assets/05b3c8c4-a37d-4ce0-8785-fe8dc863bd6c
+https://github.com/user-attachments/assets/0ab29ced-f516-4b90-9b65-bb86d4b303d3
 
 ## Why it is different
 
@@ -41,9 +41,9 @@ https://github.com/user-attachments/assets/05b3c8c4-a37d-4ce0-8785-fe8dc863bd6c
   <img src="img/foresight-panel.webp" width="100%" alt="The Foresight panel: tempo, bar and phrase, tension, levels, stereo place, notes, lamps, spectrum, and a scrolling score with the expected part to the right of now.">
 </p>
 
-<!-- VIDEO: panel -->
+The component's own panel, drawn from the same texture your shaders get. With sound:
 
-The component's own panel, drawn from the same texture your shaders get.
+https://github.com/user-attachments/assets/f13178de-28c0-4a6f-bb8f-f118d6001c2d
 
 - **The clock.** Tempo, confidence, beat phase, beat in the bar, bar in the phrase, and the time to the next of each.
 - **Hits.** Low, mid and high, each with strength, size, novelty, place in the bar, stereo place and length.
