@@ -1,6 +1,6 @@
 format: tdxn
 version: '2.2'
-build: 10
+build: 12
 generator: Embody/6.3.16
 td_build: 099.2025.33550
 network_path: /project1/foresight
@@ -69,7 +69,7 @@ custom_pars:
     enableExpr: me.par.Source.eval() == 'file'
   - name: Track
     style: StrMenu
-    menuSource: tdu.TableMenu(me.op('folder_tracks'), nameCol='path', labelCol='name')
+    menuNames: []
     help: Pick a track from Tracks Folder without opening a file dialog. It sets File.
     enableExpr: me.par.Source.eval() == 'file'
     value: ~me.par.File
@@ -322,7 +322,7 @@ custom_pars:
   About:
   - name: Version
     style: Str
-    default: 0.9.4
+    default: 0.9.5
     readOnly: true
     help: The version of this component.
   - name: Build
@@ -547,6 +547,14 @@ operators:
     op: foresight1
   position: [2400, -200]
   dat_read_only: true
+- name: pre_release
+  type: textDAT
+  parameters:
+    file: embody/project1/foresight/pre_release.py
+    language: python
+  position: [4400, -200]
+  tags:
+  - py
 - name: select_data
   type: selectTOP
   parameters:

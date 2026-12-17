@@ -1470,3 +1470,31 @@ tuning tracks. Builds: `moments_study/fs_cli_0.9.4.exe`, `ForesightTOP_0.9.4.dll
 - Right after a join, with no silence, up to three marks in the new song's first 16 s (seven over the five pairs).
 - The old two-song check fails, on marks that move with where the frames fall.
 - Big moments stay at 6 of 14.
+
+## A landing restarted the looks (2026-12-17, version 0.9.5)
+
+Found in TouchDesigner recordings: on the hardstyle drop 0.9.4 showed the big moment and then, a few frames later,
+the warning's landing with a time of its own. The looks react to the newest mark that is not a fizzle
+(`viz_release()`), so its age went back to 0 and the reaction started again. Round 3 gave every mark, landings too,
+the later of when it sounded and the display time it is first shown at; for a landing that confirms a mark already
+shown that was wrong. In 0.9.1 the landing carried the moment's time.
+
+**Change** (`foresight_publish.h`): a landing (kind 1) whose beat falls within `SAME_EVENT` 0.5 s of a big moment or
+drop already shown, counted from when that one sounded to when it was sure, takes that mark's time: one event, one
+age. A landing shown first or alone keeps the round 3 rule; a warning that came to nothing (kind 2) is unchanged.
+Drops are now taken before the warnings' verdicts in each block, so a drop shown in the same block counts.
+
+**Where it happened** (`together_0.9.4.txt`: every track through `--publish` at no delay and at 0.7 s, marks of
+kinds 0, 1 and 3 first shown within 0.5 s of each other with different times): twice, both at no delay. Hardstyle:
+the big moment shown at 52.88 s, its landing at 52.98 s. Funk: 5:11.15 and 5:11.23; that big moment carries 5:10.02,
+where its jump began, but a bar start fired it at the beat the landing confirms, so matching on when it sounded alone
+would miss it. No drop is followed by a landing on any track (the held-out song's are 2 s apart). At 0.7 s the two
+show in the same block already. On 0.9.5: none on any track (`together_0.9.5.txt`).
+
+**Checks.** `moments_checks.py together` (hardstyle and psytrance, the tracks with a warned landing): on 0.9.4
+hardstyle at no delay FAILS (`checks_0.9.4_together.txt`); on 0.9.5 all four PASS (`checks_0.9.5.txt`). The no-delay
+`shown` check now leaves out a landing that joins a mark shown before it, which shows that mark's age (funk 0.08 s,
+hardstyle 0.10 s); every other mark still first shows 0.0000 s old, and the 0.7 s check is unchanged. The marks the
+listener finds, the score and the mix are those of 0.9.4 (`marks_0.9.5.json`, `score_0.9.5.tsv`, `mix_0.9.5.txt`),
+and so are the gates but for their timings (`gates_0.9.5.txt`, all pass); the old two-song check fails as before.
+Builds: `moments_study/fs_cli_0.9.5.exe`, `ForesightTOP_0.9.5.dll` (and `engine/td`). Not looked at in TouchDesigner.

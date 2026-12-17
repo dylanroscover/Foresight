@@ -27,13 +27,15 @@ static const int TEX_W = 512, TEX_H = 140;
 static const int ROW_NOW = 0;             // the channels, in order, then from META on what only the texture carries
 static const int ROW_SPECTRUM = 1;        // NB bands, low to high
 static const int ROW_BEATS = 2;           // 3 rows, newest first: seconds since the beat, its number in the bar, its bar in the phrase
-static const int ROW_MARKS = 5;           // 3 rows, newest first: seconds since it showed (when it sounded, or later when it was known later), kind (0 big moment, 1 warned and landed, 2 warned and nothing came, 3 the low end came back), size
+static const int ROW_MARKS = 5;           // 3 rows, newest first: seconds since it showed (when it sounded, or later when it was known later; a landing as old as the moment or drop it confirms), kind (0 big moment, 1 warned and landed, 2 warned and nothing came, 3 the low end came back), size
 static const int ROW_EVENTS = 8;          // 14 rows, newest first: seconds since it sounded, lane, strength, size, novelty, place in the bar (0..15), pan, length, still sounding, number, and the namer's answers for kick, snare, hat and bass (0 until it has named the hit)
 static const int ROW_EXPECT = 22;         // 2 rows: seconds until each of the coming sixteenths; under it, per instrument (kick, snare, hat, bass: EXPECT_STEPS columns each), how sure a hit on each is
 static const int ROW_HIST = 24;           // N_HIST rows, one column per slow frame, the newest at the right edge
 static const int ROW_SPECTROGRAM = 76;    // NB rows of the same
 static const int MAX_EVENTS = 128, MAX_BEATS = 64, MAX_MARKS = 32, EVENT_ROWS = 14, EXPECT_STEPS = 16;
 static const double SAME_CALL = 0.05;     // hits named the same instrument within this many seconds are one call of it
+static const double SAME_EVENT = 0.5;     // a landing on a beat this close to a big moment or drop already shown, from when it sounded
+                                          // to when it was sure, confirms it
 // the last three are the operator's own cost per cook in milliseconds, eased: listening, working this out, handing the texture over
 enum { META = 96, M_HIST_AGE = META, M_HIST_RATE, M_EVENTS, M_BEATS, M_MARKS, M_DELAY, M_LEAD, M_PERIOD, M_COST_LISTEN, M_COST_SHOW, M_COST_UPLOAD, M_EXPECT };
 
@@ -186,29 +188,10 @@ public:
 				const Moment& m = e.momentLog[(size_t)i];
 				if (m.time > T) break;
 				v[C_moment] = std::max(v[C_moment], (float)m.size);
-				marks.push_front({ std::max(m.time, T), 0, m.size });
+				marks.push_front({ std::max(m.time, T), m.time, m.known, 0, m.size });
 				shownMarks++;
 			}
 			momentsShown++;
-		}
-		// a warning shows from the moment it was given until its verdict is shown, which waits for the landing
-		bool warn = false;
-		double warnNext = 1e9;
-		for (const Arm& a : e.armLog)
-		{
-			if (a.t0 > T || std::find(judged.begin(), judged.end(), a.target) != judged.end()) continue;
-			if (a.result && a.t1 <= T)
-			{
-				if (a.result == 1) v[C_confirmed] = std::max(v[C_confirmed], (float)a.landed);
-				else v[C_cancelled] = 1;
-				marks.push_front({ std::max(a.t1, T), a.result, a.landed });
-				shownMarks++;
-				judged.push_back(a.target);
-				if (judged.size() > 32) judged.pop_front();
-				continue;
-			}
-			warn = true;
-			warnNext = std::min(warnNext, a.t1);
 		}
 		// the low end: in or out as of T, since when, and the times it came back
 		bool lowIn = false;
@@ -224,10 +207,35 @@ public:
 				const Drop& d = x.drops[(size_t)i];
 				if (d.time > T) break;
 				v[C_drop] = std::max(v[C_drop], (float)d.size);
-				marks.push_front({ std::max(d.time, T), 3, d.size });
+				marks.push_front({ std::max(d.time, T), d.time, d.time, 3, d.size });
 				shownMarks++;
 			}
 			dropsShown++;
+		}
+		// a warning shows from the moment it was given until its verdict is shown, which waits for the landing. a landing
+		// that confirms a big moment or drop already shown is the same event: it takes that mark's time, so the looks
+		// reacting to it do not start again (after the moments and drops above, so one shown in this block counts)
+		bool warn = false;
+		double warnNext = 1e9;
+		for (const Arm& a : e.armLog)
+		{
+			if (a.t0 > T || std::find(judged.begin(), judged.end(), a.target) != judged.end()) continue;
+			if (a.result && a.t1 <= T)
+			{
+				if (a.result == 1) v[C_confirmed] = std::max(v[C_confirmed], (float)a.landed);
+				else v[C_cancelled] = 1;
+				double from = std::max(a.t1, T);
+				if (a.result == 1)
+					for (const Mark& k : marks)
+						if ((k.kind == 0 || k.kind == 3) && a.t1 >= k.at - SAME_EVENT && a.t1 <= k.known + SAME_EVENT) { from = k.time; break; }
+				marks.push_front({ from, a.t1, a.judged, a.result, a.landed });
+				shownMarks++;
+				judged.push_back(a.target);
+				if (judged.size() > 32) judged.pop_front();
+				continue;
+			}
+			warn = true;
+			warnNext = std::min(warnNext, a.t1);
 		}
 		// what is expected: the sixteenths coming after display time, about a bar of them, and for each instrument how sure
 		// a hit on each is, from what the four bars before had there. first the beats that sounded, then the ones the clock expects
@@ -356,7 +364,7 @@ public:
 
 private:
 	struct Shown { long long id, number; };
-	struct Mark { double time; int kind; double size; };
+	struct Mark { double time, at, known; int kind; double size; };      // shown from time; it sounded at at and was sure by known
 
 	static const Hit* find(const Engine& e, long long id)
 	{

@@ -7,8 +7,9 @@ class ForesightExt:
 	def __init__(self, ownerComp: COMP) -> None:
 		self.ownerComp = ownerComp
 		self._lastEvent = 0
-		# the device menus are linked to this machine's devices a moment after the component starts (see parexec_pulses)
-		run("d = args[0].op('parexec_pulses'); d and d.module.relink_all()", ownerComp, delayFrames=30)
+		# a moment after the component starts: a released component writes out the files it carries, and the menus are
+		# linked to this machine's devices and tracks (see parexec_pulses)
+		run("d = args[0].op('parexec_pulses'); d and (d.module.install(), d.module.relink_all())", ownerComp, delayFrames=30)
 
 	def Value(self, name: str) -> float:
 		"""Any channel by name, for example Value('tension')."""

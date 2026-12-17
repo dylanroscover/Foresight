@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Live audio analysis for TouchDesigner that knows what is about to happen.</b><br>
-  <sub>0.9.4, not released yet &nbsp;·&nbsp; Windows &nbsp;·&nbsp; TouchDesigner 2025.33550 or later &nbsp;·&nbsp; GPL-3.0</sub>
+  <sub>0.9.5, not released yet &nbsp;·&nbsp; Windows &nbsp;·&nbsp; TouchDesigner 2025.33550 or later &nbsp;·&nbsp; GPL-3.0</sub>
 </p>
 
 Most audio-reactive patches flinch *after* the sound. Foresight listens the way a VJ does. It keeps a musical clock, so
@@ -144,8 +144,11 @@ The full reference is [`engine/README.md`](engine/README.md).
    playing. `Monitor Live Input` plays it on through `Destination`.
 3. Open `/project1/visuals` and choose a `Look`.
 
-To use it in a project of your own, drag in `engine/td/foresight_test.tox` and point its `Plugin`, `File` and
-`Tracks Folder` parameters at `engine/td/ForesightTOP.dll` and the tracks. There is no installer or updater yet.
+To use it in a project of your own, drag in `engine/td/foresight_test.tox`. It carries its operator file and sets
+itself up: it writes `foresight/ForesightTOP.dll` beside your project, makes an empty `foresight/tracks` folder, and
+starts with no audio file. Pick a `File`, put tracks in the folder for the `Track` menu, or set `Source` to
+`Live Input`. Until a file is picked the file player inside shows a "File not found" warning. There is no updater
+yet.
 
 `Foresight.toe` also carries [Embody](https://github.com/dylanroscover/Embody), which keeps the networks in this repo
 as text, with its Envoy server switched on. Neither is needed to use Foresight.

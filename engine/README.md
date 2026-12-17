@@ -13,9 +13,9 @@ means, the rules behind it, the pass marks and the test results are in `notes.md
 
 1. Open `Foresight.toe` from the repo's root in TouchDesigner 2025.33550 or later. The component is
    `/project1/foresight`; turn on `Play` and the song `tracks\techno-alex_beroza-art_now.mp3` plays on the default audio output.
-   Or drag `td\foresight_test.tox` into a project of your own and point its `Plugin`, `File` and
-   `Tracks Folder` at the files here: they are paths from the project's folder (`engine/td/ForesightTOP.dll`
-   and so on).
+   Or drag `td\foresight_test.tox` into a project of your own: it writes its operator file to
+   `foresight/ForesightTOP.dll` beside that project, makes `foresight/tracks`, and starts with no audio file.
+   `Plugin`, `File` and `Tracks Folder` are paths from the project's folder.
 2. Press `Open Panel` on the component. The panel is 1280 x 720 and drawn pixel for pixel; that button opens
    it in a window of its own at exactly that size. The component's ordinary viewer stretches it on a display
    with scaling.
@@ -71,7 +71,7 @@ costs about 0.25 ms a frame.
 | `out_points` | The same events as points, each column an attribute, placed at (pan, lane, age) | POPs |
 | `out_main` | Eighteen of the channels: `beat beat_phase beat_in_bar bar phrase_bar bpm confidence energy level tension warning moment low_end drop kick snare hat bass` | Starting out |
 
-**Moments (version 0.9.4).** These do not need the bar or the phrase, only what is heard. `moment` is one frame
+**Moments (version 0.9.5).** These do not need the bar or the phrase, only what is heard. `moment` is one frame
 long, on a big moment, of two kinds:
 - An arrival: the energy (loudness and fullness together) of the last half bar jumps over the four bars before
   it, by at least 3 dB and 2.25 times the song's usual jump, high into the song's range (its top from the last
@@ -92,8 +92,11 @@ long, on a big moment, of two kinds:
 - The mark carries the time the moment began (its hardest hit), and shows from the later of that time and the
   display time it is first known at. A mark shows at the moment it sounded when `Delay` is at least as long as
   the listener took to be sure of it (a median 0.46 s on the test tracks; up to 1.5 s for the arrivals found);
-  with less it shows as soon as it is known, that much late, and new. `Big Moment Sensitivity` (0 to 1, default
-  0.5) moves what both kinds ask for: each 0.5 down doubles it, each 0.5 up halves it.
+  with less it shows as soon as it is known, that much late, and new. A warning that lands on a big moment or
+  drop already shown (its beat within half a second of the time from when that one sounded to when it was sure)
+  is the same event: its mark takes that one's time, so a look reacting to the newest mark does not start again.
+  `Big Moment Sensitivity` (0 to 1, default 0.5) moves what both kinds ask for: each 0.5 down doubles it, each
+  0.5 up halves it.
 - On the test tracks it finds 6 of 14 arrivals and 10 of 15 re-entries that a whole-file rule picks, with 26
   marks no reference explains and none on the ambient and solo piano tracks; 0.9.1 found 3 and 2 with 406. Five
   pairs of the test tracks joined by a 4 s crossfade, as in a DJ mix: the second track keeps every mark it has
@@ -245,7 +248,11 @@ Needs Visual Studio 2022 Build Tools at `C:\BuildTools\VS2022`.
 - After changing the channels, the history rows or the texture's layout, run `python make_glsl.py`.
 - The component is edited in `Foresight.toe`, live or through its files, and saved with the project.
   `scripts\td_fs_save.py` (in `sndviz-lab`, run through `scripts\envoy.py <port> py <script>`) writes
-  `td\foresight_test.tox` from it with Embody's portable export, which leaves the file links out.
+  `td\foresight_test.tox` from it with Embody's portable export, which leaves the file links out and runs the
+  component's `pre_release` hook on the copy it saves: that puts `ForesightTOP.dll` inside the file, points
+  `Plugin` and `Tracks Folder` at a `foresight` folder beside whatever project it lands in, empties `File`, and
+  clears the device and track menus. `install` in `parexec_pulses` writes the operator file out when the
+  component starts in a project that does not have it (version 0.9.5).
 - `Foresight.toe` also holds `/file_dialog_crash_guard`, a start hook beside the component and not part of
   it. It keeps Windows' file-dialog library loaded: a guard against a crash seen on one PC shortly after a
   file dialog closed. Delete it to turn the guard off.
@@ -269,12 +276,13 @@ environment. From there:
   moment and whether one landed (`tracks_moments.tsv`): where to look when you listen.
 - `torch-env\Scripts\python.exe scripts\engine_moments.py` checks the low end, the drop and the energy on the
   made-up songs, and lists the drops it reports on the real tracks.
-- The big moments (versions 0.9.2 to 0.9.4), with TouchDesigner's Python (numpy and ffmpeg, nothing else):
+- The big moments (versions 0.9.2 to 0.9.5), with TouchDesigner's Python (numpy and ffmpeg, nothing else):
   `scripts\moments_reference.py` makes the reference moments from the whole files (`moments_study\reference.json`),
   `scripts\moments_score.py <fs_cli.exe> <label>` scores a build against them (`moments_study\score_<label>.tsv`),
   `scripts\moments_pictures.py marks_<label>.json ...` draws a picture per track (`moments_study\pictures`),
   `scripts\moments_checks.py <fs_cli.exe>` checks block sizes, a new song after a silence, songs joined with no
-  silence, when a mark first shows (with and without `Delay`) and the sensitivity,
+  silence, when a mark first shows (with and without `Delay`), that a landing and the moment it confirms show as
+  one, and the sensitivity,
   `scripts\moments_mix.py <fs_cli.exe>` lists a second track's marks alone and after another with no silence,
   `scripts\moments_delay.py <label>` takes apart how late the found big moments were known,
   `scripts\moments_shift.py <fs_cli.exe> <track> <samples> ...` starts a track a few samples late,
