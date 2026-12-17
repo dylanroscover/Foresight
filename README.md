@@ -87,29 +87,6 @@ first four were recorded over the same seconds of the same song, so you can see 
   </tr>
 </table>
 
-**Golden Kubricks** is a particle system: about 17,000 bevelled solids simulated in a texture and drawn in 3D over a
-black mirror floor, in gold, white and black. Its centre is one cube made of 27 jewels. On every
-beat one slice of the cube turns a quarter and settles, and the turns add up, so the cube scrambles as the music
-plays. The cube lands on the beat and rolls a quarter through the air on each one, moving up and down with the music.
-Each side of the whole cube is a different stone set in gold frames: white marble, black marble veined with gold,
-polished gold, brushed brass, mother of pearl, onyx. Each jewel belongs to a part of the spectrum: it stands out from
-the cube as far as that part is loud and carries a gold inlay square that grows with it. Around it, every low hit
-throws gold cubes from the middle, every mid hit white solids from the side it sounded on, every high hit small gold
-pieces from above; every beat sends out a ring of pearls; and each of the 64 bands is a black column capped in gold
-and a sparse fountain of cut stones. A warning draws a line closing on the ring and pulls the cube's joints tight. A
-really big moment, a build that lands or the low end coming back, blows the cube apart: every jewel is thrown out,
-hangs there and is drawn back in. The camera works in shots (orbit, wide, close up,
-telephoto, top down, drone, low, dolly, zoom), cut on the song's key moments.
-
-**Medusa Choir** is scene V of a five-scene piece; its `Scene` parameter picks the others, Medusa, Nacre, Vigil and
-Vespers. Its Choir scene draws about 1.84 million points and needs a strong GPU. In the Choir scene the camera works
-in shots as in Golden Kubricks and floats all the while, as if suspended in water; a third of the shot changes travel
-to the new shot, speeding up and slowing down gradually, instead of cutting. The shots come from every side: round the
-group, from behind it back toward the lead, between the animals, and wide, where the school round the thirty keeps the
-picture open. The school sits where the composed view never looks, so `Camera Shots` off keeps that view as it was.
-The water is seen through the same camera: its shafts of light come from one direction, and its haze and drifting
-motes stay where they are as the camera moves.
-
 <sub>Music: "Keep The Party Rocking" by Platinum Butterfly (F_Fact), built on "Power Music" by Donnie Ozone,
 <a href="http://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, from <a href="https://ccmixter.org/files/F_Fact/46526">ccMixter</a>.</sub>
 

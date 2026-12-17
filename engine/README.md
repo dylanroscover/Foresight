@@ -202,7 +202,10 @@ Medusa Choir (`choir`) is an ensemble of 30 jellyfish: the four big ones follow 
 hat, fourteen split the spectrum, and twelve follow the notes C to B. A school of 48 more, which play the bands and
 notes again, swims round them where the composed view never looks. It is scene V
 of a five-scene piece; the other scenes are Medusa, Nacre, Vigil and Vespers. Its parameters: `Scene`;
-`Response`, how strongly the music drives it (0 leaves only the natural motion); `Camera`, parallax; `Exposure`;
+`Response`, how strongly the music drives it (0 leaves only the natural motion); `Camera`, parallax;
+`Camera Shots`, the camera working in shots as in Golden Kubricks, floating, a third of the changes travelling
+to the new shot instead of cutting, with the water's light, haze and motes seen through the same camera (off
+keeps the composed view); `Exposure`;
 `Halation`, glow from the brightest parts; `Grain`; `Resolution` and `Choirsize`, which follow `Resolution` on
 `visuals`. The Choir scene draws about 1.84 million points and needs a strong GPU.
 
