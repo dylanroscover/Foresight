@@ -22,7 +22,7 @@ list and a single texture that any shader can read by name.
 
 All seven looks, with sound:
 
-https://github.com/user-attachments/assets/0ab29ced-f516-4b90-9b65-bb86d4b303d3
+https://github.com/user-attachments/assets/6ba8ed43-84dc-46d9-865d-342f4df434da
 
 ## Why it is different
 
