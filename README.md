@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Live audio analysis for TouchDesigner that knows what is about to happen.</b><br>
-  <sub>0.9.5, not released yet &nbsp;·&nbsp; Windows &nbsp;·&nbsp; TouchDesigner 2025.33550 or later &nbsp;·&nbsp; GPL-3.0</sub>
+  <sub>0.9.6, not released yet &nbsp;·&nbsp; Windows &nbsp;·&nbsp; TouchDesigner 2025.33550 or later &nbsp;·&nbsp; GPL-3.0</sub>
 </p>
 
 Most audio-reactive patches flinch *after* the sound. Foresight listens the way a VJ does. It keeps a musical clock, so

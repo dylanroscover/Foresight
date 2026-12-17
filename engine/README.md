@@ -250,9 +250,11 @@ Needs Visual Studio 2022 Build Tools at `C:\BuildTools\VS2022`.
   `scripts\td_fs_save.py` (in `sndviz-lab`, run through `scripts\envoy.py <port> py <script>`) writes
   `td\foresight_test.tox` from it with Embody's portable export, which leaves the file links out and runs the
   component's `pre_release` hook on the copy it saves: that puts `ForesightTOP.dll` inside the file, points
-  `Plugin` and `Tracks Folder` at a `foresight` folder beside whatever project it lands in, empties `File`, and
-  clears the device and track menus. `install` in `parexec_pulses` writes the operator file out when the
-  component starts in a project that does not have it (version 0.9.5).
+  `Plugin` and `Tracks Folder` at a `foresight` folder beside whatever project it lands in, empties `File`, puts
+  every other setting at its default, switches the sound in and out on, and clears the device and track menus,
+  so the file is the same whatever session it is exported from. `install` in `parexec_pulses` writes the
+  operator file out when the component starts in a project that does not have it (version 0.9.5; 0.9.6
+  for the defaults: the 0.9.5 file had its sound output switched off).
 - `Foresight.toe` also holds `/file_dialog_crash_guard`, a start hook beside the component and not part of
   it. It keeps Windows' file-dialog library loaded: a guard against a crash seen on one PC shortly after a
   file dialog closed. Delete it to turn the guard off.
