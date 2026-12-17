@@ -48,6 +48,11 @@ type_defaults:
     parameters:
       label: =me.name
     size: [130, 90]
+  pointgeneratorPOP:
+    parameters:
+      normal: none
+      shape: box
+    size: [130, 90]
   renderTOP:
     parameters:
       format: rgba16float
@@ -220,7 +225,7 @@ operators:
       - III   Vigil
       - IV   Vespers
       - V     Medusa   /   Choir  (1:1)
-      help: Choir is a square ensemble of 30 jellyfish. Select Medusa for the solo in the original wide frame.
+      help: Choir is a square ensemble of 30 jellyfish in a school of 48 more. Select Medusa for the solo in the original wide frame.
       value: choir
     - name: Response
       style: Float
@@ -416,23 +421,37 @@ operators:
     - name: points
       type: pointgeneratorPOP
       parameters:
-        shape: box
         numpoints: =1441792 if parent.Noctiluca.par.Scene.eval() == 'choir' else 786432
-        normal: none
       position: [-400, 0]
-      size: [130, 90]
+    - name: school
+      type: pointgeneratorPOP
+      parameters:
+        numpoints: =393216 if parent.Noctiluca.par.Scene.eval() == 'choir' else 1
+        seed: 8
+        tz: 2
+      position: [-400, -200]
     - name: null_seeds
       type: nullPOP
-      position: [200, 0]
+      position: [400, 0]
+      inputs:
+      - merge_seeds
+    - name: merge_seeds
+      type: mergePOP
+      sequences:
+        input:
+        - {}
+        - {}
+      size: [130, 90]
       inputs:
       - points
+      - school
     annotations:
     - name: seeds
       mode: annotate
       title: Sampling    /    one point per photon
-      text: Raise the point count for finer threads. The vertex shader uses stable point indices.
-      position: [-490, -90]
-      size: [940, 360]
+      text: 'Raise the point count for finer threads. The vertex shader uses stable point indices. school seeds the animals round the composed view: its box sits two units along z, so the shader tells its points apart.'
+      position: [-490, -290]
+      size: [1110, 560]
       color: [0.12, 0.32, 0.39]
       opacity: 0.4
   - name: glsl_nacre
@@ -621,6 +640,8 @@ operators:
         valuey: =parent.Noctiluca.par.Camera
         valuez: =(parent.Noctiluca.par.Choirsize.eval() * (op('script_camera')['zoom'] if parent.Noctiluca.par.Shots.eval() else 1) if parent.Noctiluca.par.Scene.eval() == 'choir' else parent.Noctiluca.par.Resolutionh.eval()) / 720
         valuew: =524288 / max(1, op('geo_medusa/points').par.numpoints.eval())
+      - name: uSchool
+        valuex: =op('geo_medusa/school').par.numpoints.eval() / max(1, op('geo_medusa/points').par.numpoints.eval())
     position: [-400, 0]
   - name: glsl_vespers
     type: glslTOP

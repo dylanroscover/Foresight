@@ -28,12 +28,13 @@ float PR_FOV = 0.27;                       // the tangent of half the field of v
 // the camera. 'mirror' 1 gives the eye's image under the floor: drawing the scene from there is drawing its reflection
 // which shot is on: a number that changes at every cut. the camera works in shots, as a film does, and cuts on the key
 // moments of the song: the start of a phrase, half way through it, and the moment a build lands (that shot holds four
-// bars, and is named by the moment's size, which does not change while it lasts)
+// bars, and is named by the bar the moment fell in: the engine marks a landing twice a few frames apart with different
+// sizes, and both fall in the same bar. the bar channel counts whole bars, so viz_bar adds the way through this one)
 float prism_cut()
 {
 	float t = fs(FS_TIME), period = fs_period(), place = fs(FS_PHRASE_BAR);
 	vec2 rel = viz_release();
-	if (period > 0.0 && rel.x < 16.0 * period) return 1000.0 + floor(rel.y * 977.0);
+	if (period > 0.0 && rel.x < 16.0 * period) return 1000.0 + floor(fs(FS_BAR) + viz_bar() - rel.x / (4.0 * period) + 0.5);
 	if (place > 0.0) return floor((fs(FS_BAR) - place) / 8.0 + 0.5) * 2.0 + floor((place - 1.0) / 4.0);
 	return period > 0.0 ? floor(fs(FS_BAR) / 4.0) : floor(t / 8.0);
 }

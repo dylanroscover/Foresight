@@ -79,7 +79,7 @@ first four were recorded over the same seconds of the same song, so you can see 
 <table>
   <tr>
     <td width="33%"><img src="img/look-kubricks.webp" width="100%" alt="Golden Kubricks"><br><b>Golden Kubricks.</b> A cube of 27 jewels that scrambles on the beat and blows apart on the drop, in a swarm of about 17,000 bevelled solids.</td>
-    <td width="33%"><img src="img/look-choir.webp" width="100%" alt="Medusa Choir"><br><b>Medusa Choir.</b> Thirty jellyfish. The four big ones follow kick, snare, bass and hat, fourteen split the spectrum, and twelve follow the notes C to B.</td>
+    <td width="33%"><img src="img/look-choir.webp" width="100%" alt="Medusa Choir"><br><b>Medusa Choir.</b> Thirty jellyfish, in a school of 48 more. The four big ones follow kick, snare, bass and hat, fourteen split the spectrum, and twelve follow the notes C to B; the school plays the bands and notes again.</td>
     <td width="33%"><img src="img/look-polyphony.webp" width="100%" alt="Polyphony"><br><b>Polyphony.</b> Two groups of folded leaves, blue and vermilion, in cyanotype, vermilion and metal leaf on paper. Low and mid hits open the leaves; hits throw ink, paper and brass flecks that carry each hit's momentum.</td>
   </tr>
 </table>
@@ -99,9 +99,11 @@ hangs there and is drawn back in. The camera works in shots (orbit, wide, close 
 telephoto, top down, drone, low, dolly, zoom), cut on the song's key moments.
 
 **Medusa Choir** is scene V of a five-scene piece; its `Scene` parameter picks the others, Medusa, Nacre, Vigil and
-Vespers. Its Choir scene draws about 1.44 million points and needs a strong GPU. In the Choir scene the camera works
+Vespers. Its Choir scene draws about 1.84 million points and needs a strong GPU. In the Choir scene the camera works
 in shots as in Golden Kubricks and floats all the while, as if suspended in water; a third of the shot changes travel
-to the new shot, speeding up and slowing down gradually, instead of cutting. `Camera Shots` off keeps the composed view.
+to the new shot, speeding up and slowing down gradually, instead of cutting. The shots come from every side: round the
+group, from behind it back toward the lead, between the animals, and wide, where the school round the thirty keeps the
+picture open. The school sits where the composed view never looks, so `Camera Shots` off keeps that view as it was.
 
 <sub>Music: "Keep The Party Rocking" by Platinum Butterfly (F_Fact), built on "Power Music" by Donnie Ozone,
 <a href="http://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, from <a href="https://ccmixter.org/files/F_Fact/46526">ccMixter</a>.</sub>

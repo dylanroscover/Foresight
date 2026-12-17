@@ -1,14 +1,16 @@
 // MEDUSA   /   photons on a swimming scyphozoan
 // Uniform box samples stay attached to the tissue as the bell contracts.
 // uStage = clock in seconds (negative selects Choir), camera travel, image height / 720, 524288 / point count.
+// uSchool.x = the school's point count / the choir's.
 uniform sampler2D sMusic;
 uniform sampler2D sGesture;
 
 // Choir. Projected positions are composed for the square at the plane of
 // the lead. Scale, exposure and the focus falloff vary with depth.
+const int SEATS=30;     // seat() holds exactly this many rows
 vec4 seat(int id){
     // x, y, radius, angle from vertical.
-    const vec4 a[30]=vec4[30](
+    const vec4 a[SEATS]=vec4[SEATS](
         vec4( .312, .20,.79,-.81), vec4(-.972, 1.04,.464,-.31),
         vec4(1.21,-1.00,.417, .33), vec4(1.032,1.41,.316,-1.12),
         vec4(-1.38,-.84,.296,-.37),vec4(1.56,.51,.255,-.24),
@@ -25,7 +27,121 @@ vec4 seat(int id){
         vec4(.312,-.71,.138,-.94),vec4(.14,-1.81,.088,-.26),
         vec4(-1.37,-1.54,.112,-.91),vec4(-.53,.477,.090,-.10)
     );
-    return a[id];
+    return a[clamp(id,0,SEATS-1)];
+}
+
+// The school: animals in world space where the composed view never looks,
+// beside its frustum at 16:9, above and below it and behind its camera,
+// clear of it by everything they reach while they swim and drift. Fewer
+// further out. Each plays a spectrum band or a note, as the choir does.
+const int SCHOOL=48;    // schoolAt() and schoolHow() hold exactly this many rows
+vec4 schoolAt(int id){
+    // x, y, z, radius.
+    const vec4 a[SCHOOL]=vec4[SCHOOL](
+        vec4(0.140,-7.948,-3.699,0.124),
+        vec4(-3.569,-6.673,-3.803,0.110),
+        vec4(5.908,-2.130,2.422,0.168),
+        vec4(3.583,-8.338,-6.723,0.188),
+        vec4(-0.594,-4.006,1.251,0.184),
+        vec4(-3.124,-6.294,-1.738,0.155),
+        vec4(4.716,-1.632,3.730,0.111),
+        vec4(-1.907,-3.814,1.512,0.129),
+        vec4(-4.186,-1.310,3.877,0.215),
+        vec4(2.596,-6.254,2.623,0.290),
+        vec4(-1.210,9.473,-7.448,0.181),
+        vec4(-3.847,9.776,-7.228,0.126),
+        vec4(-3.445,11.108,-4.583,0.086),
+        vec4(0.049,6.187,-2.799,0.090),
+        vec4(-6.182,4.084,1.747,0.159),
+        vec4(0.727,8.021,-2.925,0.240),
+        vec4(3.515,6.548,-1.824,0.138),
+        vec4(-4.063,5.598,0.584,0.097),
+        vec4(-6.188,3.280,2.653,0.102),
+        vec4(-5.584,0.318,2.955,0.197),
+        vec4(-15.199,-2.630,-7.003,0.195),
+        vec4(-3.170,-3.092,3.859,0.201),
+        vec4(-6.793,-0.315,0.328,0.092),
+        vec4(-11.219,-2.962,-3.879,0.121),
+        vec4(11.631,-0.883,-2.685,0.268),
+        vec4(-11.462,0.301,-5.302,0.117),
+        vec4(-6.673,2.749,1.131,0.103),
+        vec4(-9.871,1.315,-2.563,0.171),
+        vec4(-2.466,-3.001,2.915,0.096),
+        vec4(-6.300,-2.645,2.468,0.179),
+        vec4(12.495,2.360,-4.685,0.187),
+        vec4(-6.819,-1.098,1.132,0.097),
+        vec4(9.635,0.313,-2.324,0.103),
+        vec4(5.056,-0.808,8.683,0.369),
+        vec4(-0.738,-4.156,6.749,0.293),
+        vec4(1.824,-2.028,9.256,0.401),
+        vec4(-3.592,-0.507,8.506,0.365),
+        vec4(1.631,3.899,8.216,0.279),
+        vec4(0.370,-2.440,8.415,0.258),
+        vec4(-2.924,3.121,9.284,0.126),
+        vec4(-1.863,-1.877,11.081,0.234),
+        vec4(-0.049,-3.418,7.725,0.221),
+        vec4(1.887,-0.947,6.659,0.116),
+        vec4(10.627,-5.035,6.642,0.353),
+        vec4(-17.633,-5.652,0.279,0.273),
+        vec4(14.504,-9.098,-3.121,0.254),
+        vec4(6.131,-8.299,-3.806,0.335),
+        vec4(1.042,-8.513,2.488,0.370)
+    );
+    return a[clamp(id,0,SCHOOL-1)];
+}
+vec4 schoolHow(int id){
+    // angle from vertical, focus, the part it plays, where its seeds start.
+    const vec4 a[SCHOOL]=vec4[SCHOOL](
+        vec4(0.256,0.185,19.,0.00000),
+        vec4(-0.356,0.188,17.,0.01000),
+        vec4(0.196,0.240,26.,0.01880),
+        vec4(0.155,0.099,13.,0.03349),
+        vec4(-0.363,0.292,4.,0.05078),
+        vec4(-0.094,0.229,15.,0.06753),
+        vec4(-0.053,0.245,8.,0.08068),
+        vec4(0.013,0.287,6.,0.08957),
+        vec4(-0.462,0.249,10.,0.10003),
+        vec4(0.334,0.219,9.,0.12129),
+        vec4(-0.229,0.120,27.,0.15639),
+        vec4(-0.414,0.090,22.,0.17273),
+        vec4(0.167,0.090,20.,0.18291),
+        vec4(-0.185,0.216,25.,0.19000),
+        vec4(-0.447,0.192,28.,0.19734),
+        vec4(0.192,0.199,18.,0.21095),
+        vec4(0.344,0.210,16.,0.23637),
+        vec4(-0.147,0.227,11.,0.24771),
+        vec4(0.101,0.223,21.,0.25553),
+        vec4(0.177,0.266,24.,0.26371),
+        vec4(0.274,0.090,29.,0.28226),
+        vec4(-0.176,0.240,12.,0.30053),
+        vec4(0.155,0.232,23.,0.31967),
+        vec4(0.208,0.125,14.,0.32715),
+        vec4(0.033,0.141,5.,0.33687),
+        vec4(-0.253,0.109,7.,0.36749),
+        vec4(-0.057,0.235,16.,0.37687),
+        vec4(0.002,0.148,13.,0.38513),
+        vec4(0.186,0.263,4.,0.40019),
+        vec4(-0.302,0.208,19.,0.40794),
+        vec4(-0.339,0.090,14.,0.42402),
+        vec4(-0.039,0.190,8.,0.44117),
+        vec4(-0.069,0.174,28.,0.44899),
+        vec4(-0.577,0.159,12.,0.45725),
+        vec4(-0.598,0.189,25.,0.51136),
+        vec4(-0.460,0.151,18.,0.54709),
+        vec4(-0.409,0.162,22.,0.61020),
+        vec4(0.094,0.189,20.,0.66324),
+        vec4(-0.260,0.155,26.,0.69605),
+        vec4(0.090,0.134,5.,0.72474),
+        vec4(0.118,0.109,6.,0.73492),
+        vec4(-0.530,0.199,9.,0.75930),
+        vec4(0.325,0.206,23.,0.78152),
+        vec4(0.337,0.111,17.,0.79082),
+        vec4(-0.407,0.090,29.,0.84071),
+        vec4(-0.070,0.090,15.,0.87231),
+        vec4(-0.268,0.144,27.,0.90025),
+        vec4(-0.105,0.177,24.,0.94562)
+    );
+    return a[clamp(id,0,SCHOOL-1)];
 }
 
 int player=-1;
@@ -43,6 +159,7 @@ vec4 impulse(float seconds,int row){
 vec4 music(int key){return texelFetch(sGesture,ivec2(key,3),0);}
 
 uniform vec4 uStage;
+uniform vec4 uSchool;
 out vec3 flux;
 const float TAU=6.28318530718;
 mat2 turn(float a){ float c=cos(a), s=sin(a); return mat2(c,s,-s,c); }
@@ -56,6 +173,15 @@ vec4 readAt(int row,float u){
 
 void main(){
     vec3 xi=clamp(TDPos()+.5,.00001,.99999);
+    // The school's seeds sit two units further along z. Only the choir shows them.
+    int school=-1;
+    float schoolSeed=0.;
+    if(TDPos().z>1.){
+        if(uStage.x>-.5 || uSchool.x<=0.){ gl_PointSize=1.; flux=vec3(0.); gl_Position=vec4(0.,0.,2.,1.); return; }
+        schoolSeed=clamp(TDPos().z-1.5,.00001,.99999);
+        school=0;
+        for(int i=1;i<SCHOOL;i++) if(schoolSeed>=schoolHow(i).w) school=i;
+    }
 
     bool choir=uStage.x<-.5;
     float share=1.;
@@ -73,9 +199,21 @@ void main(){
         else{share=.07/12.;player=18+min(11,int((z-.93)/share));start=.93+float(player-18)*share;}
         xi.z=clamp((z-start)/share,.0001,.9999);
     }
+    vec4 home=vec4(0.),how=vec4(0.);
+    if(school>=0){
+        // Its own slice of the school's seeds, its part, and light per point
+        // that follows the school's point count as uStage.w does the choir's.
+        home=schoolAt(school); how=schoolHow(school);
+        share=(school<SCHOOL-1?schoolHow(school+1).w:1.)-how.w;
+        xi.z=clamp((schoolSeed-how.w)/max(share,1e-6),.0001,.9999);
+        share=max(share*uSchool.x,1e-7);
+        player=clamp(int(how.z+.5),4,29);
+    }
     vec4 place=choir?seat(max(player,0)):vec4(0.,0.,1.,0.);
+    if(school>=0) place=vec4(home.xy,home.w,how.x);
     vec4 local=vec4(0.),glide=vec4(0.);
     float member=float(player);
+    if(school>=0) member=30.+float(school);
     float character=rnd(member*1.317+201.26);
     float profile=rnd(member*8.603+10.13);
     float wavelength=character*TAU;
@@ -281,6 +419,7 @@ void main(){
 
     if(choir){
         float focus=player==0?1.:player<4?.77:player<7?.57:player<18?.34:.112;
+        if(school>=0) focus=how.y;
         vec4 own=voiceAt(.055+.31*tail);
         // Local shape differences survive the unison stroke.
         p.y*=mix(.78,1.21,profile);
@@ -300,6 +439,8 @@ void main(){
         p.xy=turn(angle)*p.xy;
         float z=-3.46*(1.-focus)+.21*sin(.66*local.w+wavelength);
         float zScale=(4.8-z)/4.8;
+        // The school is placed in world space, not composed for the square.
+        if(school>=0){ z=home.z+.21*sin(.66*local.w+wavelength); zScale=1.; }
         vec2 drift=vec2(.144*cos(.74*local.w+1.64*wavelength),.13*sin(.85*local.w+wavelength));
         drift+=vec2(.19*phrase.w+.107*bar.z,.136*phrase.x+.075*bar.w);
         drift+=vec2(.078,.113)*sin(.75*curr.y+.5*place.y);

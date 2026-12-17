@@ -169,11 +169,12 @@ drone, low, dolly, zoom), cut on the song's key moments. Nothing in it uses Touc
 been measured.
 
 Medusa Choir (`choir`) is an ensemble of 30 jellyfish: the four big ones follow kick, snare, bass and
-hat, fourteen split the spectrum, and twelve follow the notes C to B. It is scene V
+hat, fourteen split the spectrum, and twelve follow the notes C to B. A school of 48 more, which play the bands and
+notes again, swims round them where the composed view never looks. It is scene V
 of a five-scene piece; the other scenes are Medusa, Nacre, Vigil and Vespers. Its parameters: `Scene`;
 `Response`, how strongly the music drives it (0 leaves only the natural motion); `Camera`, parallax; `Exposure`;
 `Halation`, glow from the brightest parts; `Grain`; `Resolution` and `Choirsize`, which follow `Resolution` on
-`visuals`. The Choir scene draws about 1.44 million points and needs a strong GPU.
+`visuals`. The Choir scene draws about 1.84 million points and needs a strong GPU.
 
 Polyphony (`polyphony`) is two groups of individually folded leaves, blue and vermilion, in cyanotype,
 vermilion and metal leaf on paper. Low and mid hits open the leaves; hits throw ink, paper and brass flecks that
