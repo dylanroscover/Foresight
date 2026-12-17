@@ -19,8 +19,10 @@ list and a single texture that any shader can read by name.
 
 > **The clip above is not keyframed.** It is one fragment shader reading Foresight's texture while a test track plays.
 > The low end drops out, a warning arrives about 1.6 seconds before the big moment, the ring closes in and lands with it.
-> <!-- VIDEO: looks -->
-> [Download seven looks with sound](img/foresight-looks.mp4?raw=true) (28 seconds, 9 MB).
+
+All seven looks, with sound:
+
+https://github.com/user-attachments/assets/05b3c8c4-a37d-4ce0-8785-fe8dc863bd6c
 
 ## Why it is different
 
