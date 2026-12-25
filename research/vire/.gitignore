@@ -1,0 +1,7 @@
+# Keep local sessions, training inputs, checkpoints and exports out of Git.
+*
+!*.py
+!*.glsl
+!*.cpp
+!.gitignore
+!README.md
